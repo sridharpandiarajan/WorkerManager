@@ -227,10 +227,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
             if (row[courseColumn] && row[courseColumn] !== '') {
               const course = courseMap.get(courseColumn.toLowerCase());
               if (course) {
+                let expiryDate = null;
+                
+                // Special handling for BCSSC/CSC
+                if (courseColumn === 'BCSSC/CSC') {
+                  const cellValue = row[courseColumn].toString().toUpperCase();
+                  if (cellValue.includes('BCSS') || cellValue.includes('CSE')) {
+                    // Valid certification but no expiry date
+                    expiryDate = null;
+                  } else {
+                    // Skip if it doesn't contain BCSS or CSE
+                    continue;
+                  }
+                } else {
+                  // For other courses, use the cell value as expiry date
+                  expiryDate = row[courseColumn];
+                }
+                
                 certifications.push({
                   courseId: course.id,
                   courseName: course.name,
-                  expiryDate: row[courseColumn],
+                  expiryDate: expiryDate,
                   status: 'active'
                 });
               }
