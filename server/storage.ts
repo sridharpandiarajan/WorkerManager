@@ -16,8 +16,8 @@ export interface IStorage {
   getAllWorkers(): Promise<Worker[]>;
   getWorkersWithCertifications(): Promise<WorkerWithCertifications[]>;
   getWorkerWithCertifications(id: string): Promise<WorkerWithCertifications | undefined>;
-  createWorker(worker: InsertWorker): Promise<Worker>;
-  updateWorker(id: string, worker: Partial<InsertWorker>): Promise<Worker | undefined>;
+  createWorker(worker: any): Promise<Worker>;
+  updateWorker(id: string, worker: any): Promise<Worker | undefined>;
   deleteWorker(id: string): Promise<boolean>;
   searchWorkers(query: string): Promise<Worker[]>;
 
@@ -32,13 +32,13 @@ export interface IStorage {
   getCertification(id: string): Promise<Certification | undefined>;
   getAllCertifications(): Promise<Certification[]>;
   getCertificationsByWorker(workerId: string): Promise<(Certification & { course: Course })[]>;
-  createCertification(certification: InsertCertification): Promise<Certification>;
-  updateCertification(id: string, certification: Partial<InsertCertification>): Promise<Certification | undefined>;
+  createCertification(certification: any): Promise<Certification>;
+  updateCertification(id: string, certification: any): Promise<Certification | undefined>;
   deleteCertification(id: string): Promise<boolean>;
   getExpiringCertifications(days: number): Promise<(Certification & { worker: Worker; course: Course })[]>;
 
   // Bulk operations
-  createWorkersInBulk(workers: InsertWorker[]): Promise<Worker[]>;
+  createWorkersInBulk(workers: any[]): Promise<Worker[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -104,7 +104,7 @@ export class MemStorage implements IStorage {
     return { ...worker, certifications };
   }
 
-  async createWorker(insertWorker: InsertWorker): Promise<Worker> {
+  async createWorker(insertWorker: any): Promise<Worker> {
     const id = randomUUID();
     const worker: Worker = { 
       ...insertWorker, 
@@ -124,7 +124,7 @@ export class MemStorage implements IStorage {
     return worker;
   }
 
-  async updateWorker(id: string, workerUpdate: Partial<InsertWorker>): Promise<Worker | undefined> {
+  async updateWorker(id: string, workerUpdate: any): Promise<Worker | undefined> {
     const existingWorker = this.workers.get(id);
     if (!existingWorker) return undefined;
 
@@ -210,7 +210,7 @@ export class MemStorage implements IStorage {
     return result;
   }
 
-  async createCertification(insertCertification: InsertCertification): Promise<Certification> {
+  async createCertification(insertCertification: any): Promise<Certification> {
     const id = randomUUID();
     const certification: Certification = { 
       ...insertCertification, 
@@ -224,7 +224,7 @@ export class MemStorage implements IStorage {
     return certification;
   }
 
-  async updateCertification(id: string, certificationUpdate: Partial<InsertCertification>): Promise<Certification | undefined> {
+  async updateCertification(id: string, certificationUpdate: any): Promise<Certification | undefined> {
     const existingCertification = this.certifications.get(id);
     if (!existingCertification) return undefined;
 

@@ -47,15 +47,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { worker: workerData, certifications = [] } = req.body;
       
-      // Convert date strings to Date objects
+      // Validate with string dates first
+      const validatedWorkerData = insertWorkerSchema.parse(workerData);
+      
+      // Convert date strings to Date objects for storage
       const processedWorkerData = {
-        ...workerData,
-        dateOfExpiry: workerData.dateOfExpiry ? new Date(workerData.dateOfExpiry) : null,
-        dateOfBirth: workerData.dateOfBirth ? new Date(workerData.dateOfBirth) : null,
+        ...validatedWorkerData,
+        dateOfExpiry: validatedWorkerData.dateOfExpiry ? new Date(validatedWorkerData.dateOfExpiry) : null,
+        dateOfBirth: validatedWorkerData.dateOfBirth ? new Date(validatedWorkerData.dateOfBirth) : null,
       };
       
-      const validatedWorkerData = insertWorkerSchema.parse(processedWorkerData);
-      const worker = await storage.createWorker(validatedWorkerData);
+      const worker = await storage.createWorker(processedWorkerData);
       
       // Create certifications for the worker
       const createdCertifications = [];
@@ -65,12 +67,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           courseId: cert.courseId,
           name: cert.name,
           certificateNumber: cert.certificateNumber,
-          issuedDate: cert.issuedDate ? new Date(cert.issuedDate) : new Date(),
-          expiryDate: cert.expiryDate ? new Date(cert.expiryDate) : null,
+          issuedDate: cert.issuedDate || new Date().toISOString(),
+          expiryDate: cert.expiryDate || null,
           status: cert.status || 'active'
         };
         const validatedCertData = insertCertificationSchema.parse(certificationData);
-        const certification = await storage.createCertification(validatedCertData);
+        
+        // Convert string dates to Date objects for storage
+        const processedCertData = {
+          ...validatedCertData,
+          issuedDate: validatedCertData.issuedDate ? new Date(validatedCertData.issuedDate) : new Date(),
+          expiryDate: validatedCertData.expiryDate ? new Date(validatedCertData.expiryDate) : null,
+        };
+        const certification = await storage.createCertification(processedCertData);
         createdCertifications.push(certification);
       }
       
@@ -183,8 +192,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           nationality: row['Nationality'] || '',
           wpNo: row['WP No.'] || row['WP No'] || '',
           nricFinNo: row['NRIC / Fin No'] || row['NRIC/Fin No'] || '',
-          dateOfExpiry: row['Date of Expiry'] ? new Date(row['Date of Expiry']) : null,
-          dateOfBirth: row['Date of Birth'] ? new Date(row['Date of Birth']) : null,
+          dateOfExpiry: row['Date of Expiry'] || null,
+          dateOfBirth: row['Date of Birth'] || null,
           isActive: true,
         };
 
@@ -192,8 +201,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           workers.push(worker);
         }
       }
+      
+      // Convert date strings to Date objects for each worker
+      const processedWorkers = workers.map(worker => ({
+        ...worker,
+        dateOfExpiry: worker.dateOfExpiry ? new Date(worker.dateOfExpiry) : null,
+        dateOfBirth: worker.dateOfBirth ? new Date(worker.dateOfBirth) : null,
+      }));
 
-      const createdWorkers = await storage.createWorkersInBulk(workers);
+      const createdWorkers = await storage.createWorkersInBulk(processedWorkers);
       res.json({ 
         message: `Successfully imported ${createdWorkers.length} workers`,
         workers: createdWorkers 

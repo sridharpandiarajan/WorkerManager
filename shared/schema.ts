@@ -40,6 +40,9 @@ export const certifications = pgTable("certifications", {
 
 export const insertWorkerSchema = createInsertSchema(workers).omit({
   id: true,
+}).extend({
+  dateOfExpiry: z.string().optional().nullable(),
+  dateOfBirth: z.string().optional().nullable(),
 });
 
 export const insertCourseSchema = createInsertSchema(courses).omit({
@@ -48,6 +51,9 @@ export const insertCourseSchema = createInsertSchema(courses).omit({
 
 export const insertCertificationSchema = createInsertSchema(certifications).omit({
   id: true,
+}).extend({
+  issuedDate: z.string().optional().nullable(),
+  expiryDate: z.string().optional().nullable(),
 });
 
 export type InsertWorker = z.infer<typeof insertWorkerSchema>;
