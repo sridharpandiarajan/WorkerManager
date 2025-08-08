@@ -11,12 +11,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus, AlertTriangle, Printer } from "lucide-react";
+import { Search, Plus, AlertTriangle, Printer, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useState, useMemo } from "react";
 
 const Certifications = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
+  const [sortField, setSortField] = useState<'name' | 'certificateNumber' | 'workerId' | 'issuedDate' | 'expiryDate' | 'status' | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const { data: certifications = [], isLoading } = useQuery<any[]>({
     queryKey: ['/api/certifications'],
@@ -48,6 +50,24 @@ const Certifications = () => {
     }
   };
 
+  const handleSort = (field: 'name' | 'certificateNumber' | 'workerId' | 'issuedDate' | 'expiryDate' | 'status') => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const getSortIcon = (field: 'name' | 'certificateNumber' | 'workerId' | 'issuedDate' | 'expiryDate' | 'status') => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="ml-1 h-4 w-4 text-gray-400" />;
+    }
+    return sortDirection === 'asc' 
+      ? <ArrowUp className="ml-1 h-4 w-4 text-primary" />
+      : <ArrowDown className="ml-1 h-4 w-4 text-primary" />;
+  };
+
   const filteredCertifications = useMemo(() => {
     let filtered = certifications;
     
@@ -66,8 +86,29 @@ const Certifications = () => {
       );
     }
     
+    // Apply sorting
+    if (sortField) {
+      filtered = [...filtered].sort((a: any, b: any) => {
+        let aValue = a[sortField];
+        let bValue = b[sortField];
+        
+        // Handle different data types
+        if (sortField === 'name' || sortField === 'certificateNumber' || sortField === 'workerId' || sortField === 'status') {
+          aValue = aValue?.toLowerCase() || '';
+          bValue = bValue?.toLowerCase() || '';
+        } else if (sortField === 'issuedDate' || sortField === 'expiryDate') {
+          aValue = aValue ? new Date(aValue).getTime() : 0;
+          bValue = bValue ? new Date(bValue).getTime() : 0;
+        }
+        
+        if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+    
     return filtered;
-  }, [certifications, selectedFilter, searchQuery]);
+  }, [certifications, selectedFilter, searchQuery, sortField, sortDirection]);
 
   const handlePrint = () => {
     const filterTitle = selectedFilter 
@@ -271,12 +312,60 @@ const Certifications = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Certification</TableHead>
-                  <TableHead>Certificate No.</TableHead>
-                  <TableHead>Worker</TableHead>
-                  <TableHead>Issued Date</TableHead>
-                  <TableHead>Expiry Date</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-gray-50 select-none"
+                    onClick={() => handleSort('name')}
+                  >
+                    <div className="flex items-center">
+                      Certification
+                      {getSortIcon('name')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-gray-50 select-none"
+                    onClick={() => handleSort('certificateNumber')}
+                  >
+                    <div className="flex items-center">
+                      Certificate No.
+                      {getSortIcon('certificateNumber')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-gray-50 select-none"
+                    onClick={() => handleSort('workerId')}
+                  >
+                    <div className="flex items-center">
+                      Worker
+                      {getSortIcon('workerId')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-gray-50 select-none"
+                    onClick={() => handleSort('issuedDate')}
+                  >
+                    <div className="flex items-center">
+                      Issued Date
+                      {getSortIcon('issuedDate')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-gray-50 select-none"
+                    onClick={() => handleSort('expiryDate')}
+                  >
+                    <div className="flex items-center">
+                      Expiry Date
+                      {getSortIcon('expiryDate')}
+                    </div>
+                  </TableHead>
+                  <TableHead 
+                    className="cursor-pointer hover:bg-gray-50 select-none"
+                    onClick={() => handleSort('status')}
+                  >
+                    <div className="flex items-center">
+                      Status
+                      {getSortIcon('status')}
+                    </div>
+                  </TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
