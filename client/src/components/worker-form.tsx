@@ -456,7 +456,7 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
                           <div className="font-medium">{course?.name}</div>
                           <div className="text-sm text-gray-600">
                             Certificate: {courseData.certificateNumber}
-                            {courseData.expiryDate && ` • Expires: ${new Date(courseData.expiryDate).toLocaleDateString()}`}
+                            {courseData.expiryDate && ` • Expires: ${new Date(courseData.expiryDate).toLocaleDateString('en-GB')}`}
                           </div>
                         </div>
                         <Button

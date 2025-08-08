@@ -144,10 +144,10 @@ const Certifications = () => {
                       <div className="text-gray-900">Worker #{cert.workerId.slice(0, 8)}</div>
                     </TableCell>
                     <TableCell>
-                      {cert.issuedDate ? new Date(cert.issuedDate).toLocaleDateString() : 'Not set'}
+                      {cert.issuedDate ? new Date(cert.issuedDate).toLocaleDateString('en-GB') : 'Not set'}
                     </TableCell>
                     <TableCell>
-                      {cert.expiryDate ? new Date(cert.expiryDate).toLocaleDateString() : 'No expiry'}
+                      {cert.expiryDate ? new Date(cert.expiryDate).toLocaleDateString('en-GB') : 'No expiry'}
                     </TableCell>
                     <TableCell>
                       {getStatusBadge(cert.status)}

@@ -163,7 +163,7 @@ const Courses = () => {
                             <TableCell>{certification?.certificateNumber || 'N/A'}</TableCell>
                             <TableCell>
                               {certification?.expiryDate 
-                                ? new Date(certification.expiryDate).toLocaleDateString() 
+                                ? new Date(certification.expiryDate).toLocaleDateString('en-GB') 
                                 : 'No expiry'
                               }
                             </TableCell>

@@ -260,7 +260,7 @@ const Reports = () => {
                   <p className="text-sm text-gray-600">Generated comprehensive worker report</p>
                 </div>
                 <div className="text-sm text-gray-500">
-                  {new Date().toLocaleDateString()}
+                  {new Date().toLocaleDateString('en-GB')}
                 </div>
               </div>
               
@@ -282,7 +282,7 @@ const Reports = () => {
                   <p className="text-sm text-gray-600">Worker management system ready</p>
                 </div>
                 <div className="text-sm text-gray-500">
-                  {new Date().toLocaleDateString()}
+                  {new Date().toLocaleDateString('en-GB')}
                 </div>
               </div>
             </div>

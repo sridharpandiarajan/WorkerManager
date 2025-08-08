@@ -456,8 +456,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'Nationality': worker.nationality || '',
         'WP No.': worker.wpNo || '',
         'NRIC / Fin No': worker.nricFinNo || '',
-        'Date of Expiry': worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toLocaleDateString() : '',
-        'Date of Birth': worker.dateOfBirth ? new Date(worker.dateOfBirth).toLocaleDateString() : '',
+        'Date of Expiry': worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toLocaleDateString('en-GB') : '',
+        'Date of Birth': worker.dateOfBirth ? new Date(worker.dateOfBirth).toLocaleDateString('en-GB') : '',
         'Certifications Count': worker.certifications.length,
         'Active Certifications': worker.certifications.filter(c => c.status === 'active').length,
       }));

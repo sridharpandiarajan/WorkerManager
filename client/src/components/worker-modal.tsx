@@ -81,13 +81,13 @@ const WorkerModal = ({ worker, isOpen, onClose }: WorkerModalProps) => {
                     <div>
                       <label className="text-gray-500">Date of Birth</label>
                       <p className="font-medium">
-                        {worker.dateOfBirth ? new Date(worker.dateOfBirth).toLocaleDateString() : 'Not specified'}
+                        {worker.dateOfBirth ? new Date(worker.dateOfBirth).toLocaleDateString('en-GB') : 'Not specified'}
                       </p>
                     </div>
                     <div>
                       <label className="text-gray-500">Date of Expiry</label>
                       <p className="font-medium">
-                        {worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toLocaleDateString() : 'Not specified'}
+                        {worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toLocaleDateString('en-GB') : 'Not specified'}
                       </p>
                     </div>
                   </div>
@@ -112,7 +112,7 @@ const WorkerModal = ({ worker, isOpen, onClose }: WorkerModalProps) => {
                             </p>
                             <p className="text-sm text-gray-500">
                               {cert.expiryDate 
-                                ? `Valid until: ${new Date(cert.expiryDate).toLocaleDateString()}`
+                                ? `Valid until: ${new Date(cert.expiryDate).toLocaleDateString('en-GB')}`
                                 : 'No expiry date'
                               }
                             </p>

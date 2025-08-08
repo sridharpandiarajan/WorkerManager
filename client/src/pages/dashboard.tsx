@@ -276,7 +276,7 @@ const Dashboard = () => {
                           {cert.worker.nameOfWorkers}'s {cert.name} expires soon
                         </p>
                         <p className="text-xs text-gray-600">
-                          {cert.expiryDate ? new Date(cert.expiryDate).toLocaleDateString() : 'No expiry date'}
+                          {cert.expiryDate ? new Date(cert.expiryDate).toLocaleDateString('en-GB') : 'No expiry date'}
                         </p>
                       </div>
                     </div>
