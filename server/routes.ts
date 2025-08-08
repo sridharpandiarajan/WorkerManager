@@ -235,11 +235,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Convert date strings to Date objects for each worker
-      const processedWorkers = workers.map(worker => ({
-        ...worker,
-        dateOfExpiry: worker.dateOfExpiry ? new Date(worker.dateOfExpiry) : null,
-        dateOfBirth: worker.dateOfBirth ? new Date(worker.dateOfBirth) : null,
-      }));
+      const processedWorkers = workers.map(worker => {
+        let dateOfExpiry = null;
+        let dateOfBirth = null;
+        
+        // Safe date parsing
+        if (worker.dateOfExpiry) {
+          const expiryDate = new Date(worker.dateOfExpiry);
+          if (!isNaN(expiryDate.getTime())) {
+            dateOfExpiry = expiryDate;
+          }
+        }
+        
+        if (worker.dateOfBirth) {
+          const birthDate = new Date(worker.dateOfBirth);
+          if (!isNaN(birthDate.getTime())) {
+            dateOfBirth = birthDate;
+          }
+        }
+        
+        return {
+          ...worker,
+          dateOfExpiry,
+          dateOfBirth,
+        };
+      });
 
       const createdWorkers = await storage.createWorkersInBulk(processedWorkers);
       res.json({ 
