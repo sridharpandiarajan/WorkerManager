@@ -1,16 +1,30 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
 import { Plus, Clock, Users, List, Printer } from "lucide-react";
-import type { Course, WorkerWithCertifications } from "@shared/schema";
+import type { Course, WorkerWithCertifications, InsertCourse } from "@shared/schema";
 
 const Courses = () => {
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [showWorkersModal, setShowWorkersModal] = useState(false);
+  const [showAddCourseModal, setShowAddCourseModal] = useState(false);
+  const [courseFormData, setCourseFormData] = useState({
+    name: "",
+    description: "",
+    duration: "",
+    isActive: true
+  });
+
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: courses = [], isLoading } = useQuery<Course[]>({
     queryKey: ['/api/courses'],
@@ -100,6 +114,70 @@ const Courses = () => {
     }
   };
 
+  const createCourseMutation = useMutation({
+    mutationFn: async (data: InsertCourse) => {
+      const response = await fetch('/api/courses', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create course');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Course created successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/courses'] });
+      handleCloseCourseModal();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create course",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCreateCourse = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!courseFormData.name.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Course name is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const submitData: InsertCourse = {
+      name: courseFormData.name.trim(),
+      description: courseFormData.description.trim() || null,
+      duration: courseFormData.duration ? parseInt(courseFormData.duration) : null,
+      isActive: courseFormData.isActive
+    };
+
+    createCourseMutation.mutate(submitData);
+  };
+
+  const handleCloseCourseModal = () => {
+    setCourseFormData({
+      name: "",
+      description: "",
+      duration: "",
+      isActive: true
+    });
+    setShowAddCourseModal(false);
+  };
+
   if (isLoading) {
     return (
       <div className="flex-1 overflow-y-auto p-6">
@@ -124,7 +202,10 @@ const Courses = () => {
             <h2 className="text-2xl font-bold text-gray-900">Courses</h2>
             <p className="text-sm text-gray-600">Manage training courses and programs</p>
           </div>
-          <Button className="bg-primary hover:bg-blue-700">
+          <Button 
+            className="bg-primary hover:bg-blue-700"
+            onClick={() => setShowAddCourseModal(true)}
+          >
             <Plus className="mr-2 h-4 w-4" />
             Add Course
           </Button>
@@ -186,7 +267,10 @@ const Courses = () => {
               </div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">No courses yet</h3>
               <p className="text-gray-500 mb-4">Get started by creating your first training course.</p>
-              <Button className="bg-primary hover:bg-blue-700">
+              <Button 
+                className="bg-primary hover:bg-blue-700"
+                onClick={() => setShowAddCourseModal(true)}
+              >
                 <Plus className="mr-2 h-4 w-4" />
                 Create Course
               </Button>
@@ -265,6 +349,74 @@ const Courses = () => {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Add Course Modal */}
+      <Dialog open={showAddCourseModal} onOpenChange={handleCloseCourseModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add New Course</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleCreateCourse} className="space-y-4 mt-4">
+            <div>
+              <Label htmlFor="courseName">Course Name *</Label>
+              <Input
+                id="courseName"
+                value={courseFormData.name}
+                onChange={(e) => setCourseFormData({...courseFormData, name: e.target.value})}
+                placeholder="Enter course name"
+                required
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="courseDescription">Description</Label>
+              <Textarea
+                id="courseDescription"
+                value={courseFormData.description}
+                onChange={(e) => setCourseFormData({...courseFormData, description: e.target.value})}
+                placeholder="Enter course description (optional)"
+                rows={3}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="courseDuration">Duration (hours)</Label>
+              <Input
+                id="courseDuration"
+                type="number"
+                min="1"
+                value={courseFormData.duration}
+                onChange={(e) => setCourseFormData({...courseFormData, duration: e.target.value})}
+                placeholder="Enter duration in hours (optional)"
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="courseActive"
+                checked={courseFormData.isActive}
+                onChange={(e) => setCourseFormData({...courseFormData, isActive: e.target.checked})}
+                className="rounded"
+              />
+              <Label htmlFor="courseActive">Active course</Label>
+            </div>
+
+            <div className="flex justify-end space-x-3 pt-4">
+              <Button type="button" variant="outline" onClick={handleCloseCourseModal}>
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={createCourseMutation.isPending}
+                className="bg-primary hover:bg-blue-700"
+              >
+                {createCourseMutation.isPending ? "Creating..." : "Create Course"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
