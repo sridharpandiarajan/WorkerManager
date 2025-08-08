@@ -47,9 +47,18 @@ NODE_ENV=production
 
 ## Troubleshooting
 
-**Build Script Error**: Fixed in latest package with automatic `chmod +x`
-**API Routes Not Working**: Check that environment variables are set
-**Database Connection Issues**: Verify DATABASE_URL format and accessibility
+### Common Issues Fixed:
+- **Build Script Error**: ✅ Fixed with automatic `chmod +x`
+- **Node.js Version Error**: ✅ Fixed with Node.js 18.x
+- **JSON Parse Error**: ✅ Fixed with improved error handling and CORS
+- **API Routes Not Working**: Check environment variables are set
+- **Database Connection Issues**: Verify DATABASE_URL format and accessibility
+
+### If Create/Update Still Fails:
+1. Check Vercel Function Logs in your dashboard
+2. Ensure DATABASE_URL is correctly set
+3. Verify all environment variables are added
+4. Check that database has proper schema (run migrations)
 
 ## Security Note
 The package includes dependencies with known vulnerabilities (mainly XLSX library). This is common in the ecosystem. For production use, consider replacing Excel functionality with CSV processing.
