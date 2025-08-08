@@ -5,9 +5,18 @@ import {
   type InsertCourse,
   type Certification,
   type InsertCertification,
-  type WorkerWithCertifications
+  type WorkerWithCertifications,
+  workers,
+  courses,
+  certifications
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { drizzle } from "drizzle-orm/neon-http";
+import { neon } from "@neondatabase/serverless";
+import { eq, and, lte, like, or } from "drizzle-orm";
+
+const sql = neon(process.env.DATABASE_URL!);
+const db = drizzle(sql);
 
 export interface IStorage {
   // Workers
@@ -266,4 +275,219 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class DatabaseStorage implements IStorage {
+  private initialized = false;
+
+  constructor() {
+    this.initializeData();
+  }
+
+  private async initializeData() {
+    if (this.initialized) return;
+    
+    // Check if courses already exist
+    const existingCourses = await db.select().from(courses).limit(1);
+    
+    if (existingCourses.length === 0) {
+      const courseNames = [
+        "Coretrade", "Multiskill", "Direct R1", "MBF", "CSOC", "BCSSC/CSC", "First Aid", 
+        "bizsafe Level 1", "bizsafe Level 2", "Boomlift Operator", "Scissorlift Operator", 
+        "Gondola Operator", "Lifting Supervisor", "Scaffolding Supervisor", "Metal Scaffold Supervisor", 
+        "Scaffold Erector", "Welder's Cert", "EPIC (DTL)", "EPIC (NEL)", "SPIC", "WAH Worker", 
+        "Managing WAH", "WSH Level B - Safety Coordinator", "WSH Level C - Safety Officer", 
+        "Signalman / Rigger", "Register Earthwork Supervisor", "Airport Pass", "Boustead Pass", "JTC Course"
+      ];
+
+      for (const courseName of courseNames) {
+        await db.insert(courses).values({ name: courseName, isActive: true });
+      }
+    }
+    
+    this.initialized = true;
+  }
+
+  // Workers
+  async getWorker(id: string): Promise<Worker | undefined> {
+    const result = await db.select().from(workers).where(eq(workers.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getWorkerByEmployeeId(employeeId: string): Promise<Worker | undefined> {
+    const result = await db.select().from(workers).where(eq(workers.workersId, employeeId)).limit(1);
+    return result[0];
+  }
+
+  async getAllWorkers(): Promise<Worker[]> {
+    return await db.select().from(workers).where(eq(workers.isActive, true));
+  }
+
+  async getWorkersWithCertifications(): Promise<WorkerWithCertifications[]> {
+    const allWorkers = await this.getAllWorkers();
+    const result: WorkerWithCertifications[] = [];
+
+    for (const worker of allWorkers) {
+      const workerCertifications = await this.getCertificationsByWorker(worker.id);
+      result.push({ ...worker, certifications: workerCertifications });
+    }
+
+    return result;
+  }
+
+  async getWorkerWithCertifications(id: string): Promise<WorkerWithCertifications | undefined> {
+    const worker = await this.getWorker(id);
+    if (!worker) return undefined;
+
+    const workerCertifications = await this.getCertificationsByWorker(id);
+    return { ...worker, certifications: workerCertifications };
+  }
+
+  async createWorker(insertWorker: any): Promise<Worker> {
+    const workerData = {
+      ...insertWorker,
+      dateOfExpiry: insertWorker.dateOfExpiry ? new Date(insertWorker.dateOfExpiry) : null,
+      dateOfBirth: insertWorker.dateOfBirth ? new Date(insertWorker.dateOfBirth) : null,
+      isActive: insertWorker.isActive ?? true
+    };
+    
+    const result = await db.insert(workers).values(workerData).returning();
+    return result[0];
+  }
+
+  async updateWorker(id: string, workerUpdate: any): Promise<Worker | undefined> {
+    const updateData = {
+      ...workerUpdate,
+      dateOfExpiry: workerUpdate.dateOfExpiry ? new Date(workerUpdate.dateOfExpiry) : undefined,
+      dateOfBirth: workerUpdate.dateOfBirth ? new Date(workerUpdate.dateOfBirth) : undefined,
+    };
+    
+    const result = await db.update(workers).set(updateData).where(eq(workers.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteWorker(id: string): Promise<boolean> {
+    const result = await db.update(workers).set({ isActive: false }).where(eq(workers.id, id));
+    return result.rowCount > 0;
+  }
+
+  async searchWorkers(query: string): Promise<Worker[]> {
+    const lowerQuery = `%${query.toLowerCase()}%`;
+    return await db.select().from(workers).where(
+      and(
+        eq(workers.isActive, true),
+        or(
+          like(workers.nameOfWorkers, lowerQuery),
+          like(workers.workersId, lowerQuery),
+          like(workers.designation, lowerQuery),
+          like(workers.contactNo, lowerQuery),
+          like(workers.nationality, lowerQuery),
+          like(workers.nricFinNo, lowerQuery)
+        )
+      )
+    );
+  }
+
+  // Courses
+  async getCourse(id: string): Promise<Course | undefined> {
+    const result = await db.select().from(courses).where(eq(courses.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getAllCourses(): Promise<Course[]> {
+    return await db.select().from(courses).where(eq(courses.isActive, true));
+  }
+
+  async createCourse(insertCourse: InsertCourse): Promise<Course> {
+    const result = await db.insert(courses).values(insertCourse).returning();
+    return result[0];
+  }
+
+  async updateCourse(id: string, courseUpdate: Partial<InsertCourse>): Promise<Course | undefined> {
+    const result = await db.update(courses).set(courseUpdate).where(eq(courses.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteCourse(id: string): Promise<boolean> {
+    const result = await db.update(courses).set({ isActive: false }).where(eq(courses.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Certifications
+  async getCertification(id: string): Promise<Certification | undefined> {
+    const result = await db.select().from(certifications).where(eq(certifications.id, id)).limit(1);
+    return result[0];
+  }
+
+  async getAllCertifications(): Promise<Certification[]> {
+    return await db.select().from(certifications);
+  }
+
+  async getCertificationsByWorker(workerId: string): Promise<(Certification & { course: Course })[]> {
+    const result = await db
+      .select()
+      .from(certifications)
+      .leftJoin(courses, eq(certifications.courseId, courses.id))
+      .where(eq(certifications.workerId, workerId));
+
+    return result.map(row => ({
+      ...row.certifications,
+      course: row.courses!
+    }));
+  }
+
+  async createCertification(insertCertification: any): Promise<Certification> {
+    const certData = {
+      ...insertCertification,
+      issuedDate: insertCertification.issuedDate ? new Date(insertCertification.issuedDate) : null,
+      expiryDate: insertCertification.expiryDate ? new Date(insertCertification.expiryDate) : null,
+      status: insertCertification.status || "active"
+    };
+    
+    const result = await db.insert(certifications).values(certData).returning();
+    return result[0];
+  }
+
+  async updateCertification(id: string, certificationUpdate: any): Promise<Certification | undefined> {
+    const updateData = {
+      ...certificationUpdate,
+      issuedDate: certificationUpdate.issuedDate ? new Date(certificationUpdate.issuedDate) : undefined,
+      expiryDate: certificationUpdate.expiryDate ? new Date(certificationUpdate.expiryDate) : undefined,
+    };
+    
+    const result = await db.update(certifications).set(updateData).where(eq(certifications.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteCertification(id: string): Promise<boolean> {
+    const result = await db.delete(certifications).where(eq(certifications.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getExpiringCertifications(days: number): Promise<(Certification & { worker: Worker; course: Course })[]> {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() + days);
+
+    const result = await db
+      .select()
+      .from(certifications)
+      .leftJoin(workers, eq(certifications.workerId, workers.id))
+      .leftJoin(courses, eq(certifications.courseId, courses.id))
+      .where(lte(certifications.expiryDate, cutoffDate));
+
+    return result.map(row => ({
+      ...row.certifications,
+      worker: row.workers!,
+      course: row.courses!
+    }));
+  }
+
+  async createWorkersInBulk(workersList: any[]): Promise<Worker[]> {
+    const createdWorkers = [];
+    for (const worker of workersList) {
+      const created = await this.createWorker(worker);
+      createdWorkers.push(created);
+    }
+    return createdWorkers;
+  }
+}
+
+export const storage = new DatabaseStorage();
