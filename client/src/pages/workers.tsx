@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus, Filter, Download } from "lucide-react";
+import { Search, Plus, Filter, Download, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { WorkerWithCertifications } from "@shared/schema";
 import WorkerModal from "@/components/worker-modal";
@@ -24,6 +24,8 @@ const Workers = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorker, setSelectedWorker] = useState<WorkerWithCertifications | null>(null);
   const [showWorkerForm, setShowWorkerForm] = useState(false);
+  const [sortField, setSortField] = useState<'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId' | null>(null);
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [location, setLocation] = useLocation();
 
   // Check if import parameter is in URL
@@ -40,14 +42,52 @@ const Workers = () => {
     queryKey: ['/api/workers'],
   });
 
-  const filteredWorkers = workers.filter((worker: WorkerWithCertifications) =>
-    worker.nameOfWorkers.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    worker.workersId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    worker.designation?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    worker.contactNo?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    worker.nationality?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    worker.nricFinNo?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const handleSort = (field: 'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId') => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
+
+  const getSortIcon = (field: 'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId') => {
+    if (sortField !== field) {
+      return <ArrowUpDown className="ml-1 h-4 w-4 text-gray-400" />;
+    }
+    return sortDirection === 'asc' 
+      ? <ArrowUp className="ml-1 h-4 w-4 text-primary" />
+      : <ArrowDown className="ml-1 h-4 w-4 text-primary" />;
+  };
+
+  const filteredWorkers = useMemo(() => {
+    let filtered = workers.filter((worker: WorkerWithCertifications) =>
+      worker.nameOfWorkers.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      worker.workersId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      worker.designation?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      worker.contactNo?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      worker.nationality?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      worker.nricFinNo?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+    // Apply sorting
+    if (sortField) {
+      filtered = [...filtered].sort((a: any, b: any) => {
+        let aValue = a[sortField];
+        let bValue = b[sortField];
+        
+        // Handle different data types and null values
+        aValue = aValue?.toLowerCase() || '';
+        bValue = bValue?.toLowerCase() || '';
+        
+        if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+    
+    return filtered;
+  }, [workers, searchQuery, sortField, sortDirection]);
 
   const getStatusBadge = (certifications: any[]) => {
     const hasExpired = certifications.some(c => c.status === 'expired');
@@ -112,11 +152,51 @@ const Workers = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Worker</TableHead>
-                    <TableHead>Designation</TableHead>
-                    <TableHead>Nationality</TableHead>
-                    <TableHead>Contact / WP No.</TableHead>
-                    <TableHead>NRIC/Fin</TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-gray-50 select-none"
+                      onClick={() => handleSort('nameOfWorkers')}
+                    >
+                      <div className="flex items-center">
+                        Worker
+                        {getSortIcon('nameOfWorkers')}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-gray-50 select-none"
+                      onClick={() => handleSort('designation')}
+                    >
+                      <div className="flex items-center">
+                        Designation
+                        {getSortIcon('designation')}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-gray-50 select-none"
+                      onClick={() => handleSort('nationality')}
+                    >
+                      <div className="flex items-center">
+                        Nationality
+                        {getSortIcon('nationality')}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-gray-50 select-none"
+                      onClick={() => handleSort('contactNo')}
+                    >
+                      <div className="flex items-center">
+                        Contact / WP No.
+                        {getSortIcon('contactNo')}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-gray-50 select-none"
+                      onClick={() => handleSort('nricFinNo')}
+                    >
+                      <div className="flex items-center">
+                        NRIC/Fin
+                        {getSortIcon('nricFinNo')}
+                      </div>
+                    </TableHead>
                     <TableHead>Certifications</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
