@@ -136,7 +136,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Worker not found" });
       }
       res.json(worker);
-    } catch (error) {
+    } catch (error: any) {
+      console.error('Error updating worker:', error);
+      
+      // Handle unique constraint violations
+      if (error.code === '23505' && error.constraint === 'workers_workers_id_unique') {
+        return res.status(400).json({ 
+          message: `Workers ID "${error.detail.match(/\(([^)]+)\)/)?.[1] || 'this value'}" already exists. Please use a different Workers ID.` 
+        });
+      }
+      
       res.status(400).json({ message: "Invalid worker data" });
     }
   });

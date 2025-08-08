@@ -49,14 +49,15 @@ const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification
   const updateWorkerMutation = useMutation({
     mutationFn: async (data: any) => {
       const response = await fetch(`/api/workers/${worker.id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        throw new Error('Failed to update worker');
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update worker');
       }
       return response.json();
     },
@@ -68,10 +69,10 @@ const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification
       queryClient.invalidateQueries({ queryKey: ['/api/workers'] });
       setShowEditForm(false);
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Error",
-        description: "Failed to update worker details",
+        description: error.message || "Failed to update worker details",
         variant: "destructive",
       });
     },
