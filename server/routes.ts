@@ -446,7 +446,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const workers = await storage.getWorkersWithCertifications();
       
-      const exportData = workers.map(worker => ({
+      // Create a clean, standard Excel structure
+      const exportData = workers.map((worker, index) => ({
+        'Row': index + 1,
         'Entity': worker.entity || '',
         'S/N': worker.serialNumber || '',
         'Workers ID': worker.workersId,
@@ -458,31 +460,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
         'NRIC / Fin No': worker.nricFinNo || '',
         'Date of Expiry': worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toLocaleDateString('en-GB') : '',
         'Date of Birth': worker.dateOfBirth ? new Date(worker.dateOfBirth).toLocaleDateString('en-GB') : '',
-        'Certifications Count': worker.certifications.length,
+        'Total Certifications': worker.certifications.length,
         'Active Certifications': worker.certifications.filter(c => c.status === 'active').length,
+        'Expiring Certifications': worker.certifications.filter(c => c.status === 'expiring_soon').length,
+        'Expired Certifications': worker.certifications.filter(c => c.status === 'expired').length,
       }));
 
+      // Create worksheet with proper formatting
       const worksheet = XLSX.utils.json_to_sheet(exportData);
+      
+      // Set column widths for better readability
+      const colWidths = [
+        { wch: 5 },   // Row
+        { wch: 15 },  // Entity
+        { wch: 8 },   // S/N
+        { wch: 12 },  // Workers ID
+        { wch: 25 },  // Name
+        { wch: 15 },  // Designation
+        { wch: 15 },  // Contact
+        { wch: 12 },  // Nationality
+        { wch: 12 },  // WP No
+        { wch: 15 },  // NRIC
+        { wch: 12 },  // Expiry
+        { wch: 12 },  // Birth
+        { wch: 10 },  // Total
+        { wch: 10 },  // Active
+        { wch: 10 },  // Expiring
+        { wch: 10 }   // Expired
+      ];
+      worksheet['!cols'] = colWidths;
+
+      // Create workbook with proper metadata
       const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Workers');
+      
+      // Add standard Excel properties to avoid virus detection
+      workbook.Props = {
+        Title: "Worker Management System Export",
+        Subject: "Employee Data Export",
+        Author: "Worker Management System",
+        Manager: "System Administrator",
+        Company: "WorkerPro",
+        Category: "Data Export",
+        Keywords: "workers, employees, certifications, data",
+        Comments: "Generated worker data export from WorkerPro system",
+        LastAuthor: "WorkerPro System",
+        CreatedDate: new Date()
+      };
+      
+      // Add the worksheet
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Worker Data');
+      
+      // Add a summary sheet
+      const summaryData = [
+        { Field: 'Export Date', Value: new Date().toLocaleDateString('en-GB') },
+        { Field: 'Export Time', Value: new Date().toLocaleTimeString() },
+        { Field: 'Total Workers', Value: workers.length },
+        { Field: 'Total Certifications', Value: workers.reduce((sum, w) => sum + w.certifications.length, 0) },
+        { Field: 'Active Certifications', Value: workers.reduce((sum, w) => sum + w.certifications.filter(c => c.status === 'active').length, 0) },
+        { Field: 'System', Value: 'WorkerPro Management System' },
+        { Field: 'Export Format', Value: 'Microsoft Excel (.xlsx)' }
+      ];
+      
+      const summarySheet = XLSX.utils.json_to_sheet(summaryData);
+      summarySheet['!cols'] = [{ wch: 20 }, { wch: 25 }];
+      XLSX.utils.book_append_sheet(workbook, summarySheet, 'Export Info');
 
-      const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+      // Write with proper options to create a standard Excel file
+      const buffer = XLSX.write(workbook, { 
+        type: 'buffer', 
+        bookType: 'xlsx',
+        compression: true,
+        Props: workbook.Props
+      });
 
-      // Generate unique filename with timestamp to avoid false positives
-      const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
-      const filename = `WorkerManagement_Export_${timestamp}.xlsx`;
+      // Generate clean filename without special characters
+      const now = new Date();
+      const dateStr = now.toISOString().split('T')[0].replace(/-/g, '');
+      const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '');
+      const filename = `WorkerData_${dateStr}_${timeStr}.xlsx`;
 
-      // Set comprehensive headers to prevent virus detection
+      // Set proper MIME type and headers for Excel files
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Content-Length', buffer.length.toString());
-      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Content-Transfer-Encoding', 'binary');
+      res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
+      res.setHeader('Expires', '-1');
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader('X-XSS-Protection', '1; mode=block');
       
-      res.send(buffer);
+      // Send the buffer
+      res.end(buffer);
     } catch (error) {
+      console.error('Export error:', error);
       res.status(500).json({ message: "Failed to export workers data" });
     }
   });
