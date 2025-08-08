@@ -220,43 +220,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // Check for course certifications in additional columns
           const certifications = [];
           
-          // Check for course-related columns in the Excel data
-          const courseColumns = ['SPIC', 'BCSSC/CSC', 'First Aid', 'bizsafe Level 1', 'bizsafe Level 2', 'WSH Level B - Safety Coordinator', 'WSH Level C - Safety Officer', 'Coretrade', 'Multiskill', 'Direct R1', 'MBF', 'CSOC'];
-          
-          for (const courseColumn of courseColumns) {
-            if (row[courseColumn] && row[courseColumn] !== '') {
-              const course = courseMap.get(courseColumn.toLowerCase());
-              if (course) {
-                let expiryDate = null;
-                
-                // Special handling for BCSSC/CSC
-                if (courseColumn === 'BCSSC/CSC') {
-                  const cellValue = row[courseColumn].toString().toUpperCase();
-                  if (cellValue.includes('BCSSC') || cellValue.includes('CSC')) {
-                    // Valid certification but no expiry date
-                    expiryDate = null;
-                  } else {
-                    // Skip if it doesn't contain BCSSC or CSC
-                    continue;
-                  }
-                } else {
-                  // For other courses, use the cell value as expiry date
-                  const cellValue = row[courseColumn];
+          // Check all columns for course data  
+          for (const [columnName, cellValue] of Object.entries(row as any)) {
+            if (cellValue && cellValue !== '' && typeof cellValue === 'string') {
+              const cellStr = cellValue.toString().toUpperCase();
+              
+              // Special handling for BCSSC/CSC - check in any column
+              if (cellStr.includes('BCSSC') || cellStr.includes('CSC')) {
+                const bcsscCourse = courseMap.get('bcssc/csc');
+                if (bcsscCourse) {
+                  certifications.push({
+                    courseId: bcsscCourse.id,
+                    courseName: bcsscCourse.name,
+                    expiryDate: null, // No expiry date for BCSSC/CSC
+                    status: 'active'
+                  });
+                }
+              }
+              
+              // Check for SPIC data
+              else if (columnName === 'SPIC' && cellValue !== '' && typeof cellValue === 'string') {
+                const spicCourse = courseMap.get('spic');
+                if (spicCourse) {
+                  let expiryDate = null;
                   // Only set expiry date if it looks like a valid date
-                  if (cellValue && !isNaN(Date.parse(cellValue))) {
-                    expiryDate = cellValue;
-                  } else {
-                    // If it's not a valid date, skip creating expiry date but still create certification
-                    expiryDate = null;
+                  if (!isNaN(Date.parse(cellValue as string))) {
+                    expiryDate = cellValue as string;
+                  }
+                  
+                  certifications.push({
+                    courseId: spicCourse.id,
+                    courseName: spicCourse.name,
+                    expiryDate: expiryDate,
+                    status: 'active'
+                  });
+                }
+              }
+              
+              // Check for other known course columns
+              else {
+                const courseColumns = ['First Aid', 'bizsafe Level 1', 'bizsafe Level 2', 'WSH Level B - Safety Coordinator', 'WSH Level C - Safety Officer', 'Coretrade', 'Multiskill', 'Direct R1', 'MBF', 'CSOC'];
+                
+                if (courseColumns.includes(columnName)) {
+                  const course = courseMap.get(columnName.toLowerCase());
+                  if (course) {
+                    let expiryDate = null;
+                    // Only set expiry date if it looks like a valid date
+                    if (!isNaN(Date.parse(cellValue as string))) {
+                      expiryDate = cellValue as string;
+                    }
+                    
+                    certifications.push({
+                      courseId: course.id,
+                      courseName: course.name,
+                      expiryDate: expiryDate,
+                      status: 'active'
+                    });
                   }
                 }
-                
-                certifications.push({
-                  courseId: course.id,
-                  courseName: course.name,
-                  expiryDate: expiryDate,
-                  status: 'active'
-                });
               }
             }
           }
