@@ -197,7 +197,7 @@ const Dashboard = () => {
             <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setLocation('/certifications')}>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-600 font-medium">Expiring Soon</p>
+                  <p className="text-sm text-gray-600 font-medium">Certificates Expiring Soon</p>
                   <p className="text-3xl font-bold text-gray-900">{stats?.expiringSoon || 0}</p>
                   <p className="text-sm text-destructive font-medium">Requires attention</p>
                 </div>
