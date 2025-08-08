@@ -247,8 +247,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
 
-      res.setHeader('Content-Disposition', 'attachment; filename=workers.xlsx');
+      // Generate unique filename with timestamp to avoid false positives
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+      const filename = `WorkerManagement_Export_${timestamp}.xlsx`;
+
+      // Set comprehensive headers to prevent virus detection
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', buffer.length.toString());
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      
       res.send(buffer);
     } catch (error) {
       res.status(500).json({ message: "Failed to export workers data" });
