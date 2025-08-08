@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { Upload, FileText, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import type { Course } from "@shared/schema";
 
 interface WorkerFormProps {
@@ -34,8 +34,6 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
     certificateNumber: string;
     expiryDate: string;
   }[]>([]);
-  const [uploadMode, setUploadMode] = useState<'manual' | 'excel'>('excel');
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -77,39 +75,6 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
     },
   });
 
-  const uploadExcelMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append('file', file);
-      const response = await fetch('/api/import/excel', {
-        method: 'POST',
-        body: formData,
-      });
-      if (!response.ok) {
-        throw new Error('Failed to upload Excel file');
-      }
-      return response.json();
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "Success",
-        description: data.message,
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/workers'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-      handleClose();
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Upload Error",
-        description: error.message || "Failed to upload Excel file",
-        variant: "destructive",
-      });
-    },
-  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,20 +107,6 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
     createWorkerMutation.mutate(submitData);
   };
 
-  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
-        toast({
-          title: "Invalid File",
-          description: "Please upload an Excel file (.xlsx or .xls)",
-          variant: "destructive",
-        });
-        return;
-      }
-      uploadExcelMutation.mutate(file);
-    }
-  };
 
   const handleClose = () => {
     setFormData({
@@ -173,10 +124,6 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
     });
     setSelectedCourses([]);
     setTempCourseData({ courseId: "", certificateNumber: "", expiryDate: "" });
-    setUploadMode('excel');
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
     onClose();
   };
 
@@ -208,75 +155,8 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
         </DialogHeader>
 
         <div className="p-6 space-y-6">
-          {/* Upload Mode Toggle */}
-          <div className="flex items-center justify-center space-x-4 border-b pb-4">
-            <Button
-              type="button"
-              variant={uploadMode === 'excel' ? 'default' : 'outline'}
-              onClick={() => setUploadMode('excel')}
-              className="flex items-center space-x-2"
-            >
-              <Upload className="h-4 w-4" />
-              <span>Excel Upload</span>
-            </Button>
-            <Button
-              type="button"
-              variant={uploadMode === 'manual' ? 'default' : 'outline'}
-              onClick={() => setUploadMode('manual')}
-              className="flex items-center space-x-2"
-            >
-              <Users className="h-4 w-4" />
-              <span>Manual Entry</span>
-            </Button>
-          </div>
-
-          {/* Excel Upload Mode */}
-          {uploadMode === 'excel' && (
-            <div className="space-y-6">
-              <div className="text-center">
-                <div className="border-2 border-dashed border-gray-300 rounded-lg p-8">
-                  <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
-                    <FileText className="text-primary text-xl" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Upload Excel File</h3>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Upload your Excel file with worker information
-                  </p>
-                  <div className="space-y-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".xlsx,.xls"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                      disabled={uploadExcelMutation.isPending}
-                    />
-                    <Button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploadExcelMutation.isPending}
-                      className="bg-primary hover:bg-blue-700"
-                    >
-                      {uploadExcelMutation.isPending ? "Uploading..." : "Choose Excel File"}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Required Headers Info */}
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <h4 className="font-semibold text-blue-900 mb-2">Required Excel Format:</h4>
-                <div className="text-sm text-blue-800 space-y-1">
-                  <p><strong>Required columns:</strong> Workers ID, Name of Workers</p>
-                  <p><strong>Optional columns:</strong> Entity, S/N, Designation, Contact No., Nationality, WP No., NRIC / Fin No, Date of Expiry, Date of Birth</p>
-                  <p><strong>File format:</strong> .xlsx or .xls</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Manual Entry Mode */}
-          {uploadMode === 'manual' && (
+          {/* Manual Entry Form */}
+          (
             <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
@@ -489,16 +369,7 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
               </Button>
             </div>
           </form>
-          )}
-
-          {/* Common Cancel Button */}
-          {uploadMode === 'excel' && (
-            <div className="flex justify-end">
-              <Button type="button" variant="outline" onClick={handleClose}>
-                Cancel
-              </Button>
-            </div>
-          )}
+          )
         </div>
       </DialogContent>
     </Dialog>
