@@ -54,7 +54,8 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        throw new Error('Failed to create worker');
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create worker');
       }
       return response.json();
     },
@@ -67,10 +68,10 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
       queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
       handleClose();
     },
-    onError: () => {
+    onError: (error: any) => {
       toast({
         title: "Error",
-        description: "Failed to add worker",
+        description: error.message || "Failed to add worker",
         variant: "destructive",
       });
     },
@@ -132,8 +133,8 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
         courseId: course.courseId,
         name: courses.find(c => c.id === course.courseId)?.name || '',
         certificateNumber: course.certificateNumber,
-        expiryDate: course.expiryDate ? new Date(course.expiryDate) : null,
-        issuedDate: new Date(),
+        expiryDate: course.expiryDate || null,
+        issuedDate: new Date().toISOString(),
         status: 'active'
       }))
     };
