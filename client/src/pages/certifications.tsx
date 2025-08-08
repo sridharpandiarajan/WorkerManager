@@ -26,6 +26,15 @@ const Certifications = () => {
     queryKey: ['/api/certifications/expiring/60'],
   });
 
+  const { data: workers = [] } = useQuery<any[]>({
+    queryKey: ['/api/workers'],
+  });
+
+  const getWorkerName = (workerId: string) => {
+    const worker = workers.find(w => w.id === workerId);
+    return worker ? worker.nameOfWorkers : `Worker #${workerId.slice(0, 8)}`;
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
@@ -281,7 +290,7 @@ const Certifications = () => {
                       <div className="font-mono text-sm">{cert.certificateNumber || 'N/A'}</div>
                     </TableCell>
                     <TableCell>
-                      <div className="text-gray-900">Worker #{cert.workerId.slice(0, 8)}</div>
+                      <div className="text-gray-900">{getWorkerName(cert.workerId)}</div>
                     </TableCell>
                     <TableCell>
                       {cert.issuedDate ? new Date(cert.issuedDate).toLocaleDateString('en-GB') : 'Not set'}
