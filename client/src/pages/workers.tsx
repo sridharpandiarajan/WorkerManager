@@ -13,12 +13,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Search, Plus, Filter, Download } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import type { WorkerWithCertifications } from "@shared/schema";
 import WorkerModal from "@/components/worker-modal";
 import WorkerForm from "@/components/worker-form";
 import { useLocation } from "wouter";
 
 const Workers = () => {
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorker, setSelectedWorker] = useState<WorkerWithCertifications | null>(null);
   const [showWorkerForm, setShowWorkerForm] = useState(false);
@@ -195,6 +197,20 @@ const Workers = () => {
           worker={selectedWorker}
           isOpen={!!selectedWorker}
           onClose={() => setSelectedWorker(null)}
+          onEditWorker={(worker) => {
+            setSelectedWorker(null);
+            toast({
+              title: "Edit Worker",
+              description: "Worker editing functionality will be available in a future update.",
+            });
+          }}
+          onAddCertification={(workerId) => {
+            setSelectedWorker(null);
+            toast({
+              title: "Add Certification",
+              description: "Add certification functionality will be available in a future update.",
+            });
+          }}
         />
       )}
 

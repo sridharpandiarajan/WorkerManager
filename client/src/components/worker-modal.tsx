@@ -4,15 +4,20 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Edit, Plus, FileText, User } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 import type { WorkerWithCertifications } from "@shared/schema";
 
 interface WorkerModalProps {
   worker: WorkerWithCertifications;
   isOpen: boolean;
   onClose: () => void;
+  onEditWorker?: (worker: WorkerWithCertifications) => void;
+  onAddCertification?: (workerId: string) => void;
 }
 
-const WorkerModal = ({ worker, isOpen, onClose }: WorkerModalProps) => {
+const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification }: WorkerModalProps) => {
+  const { toast } = useToast();
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
@@ -28,6 +33,139 @@ const WorkerModal = ({ worker, isOpen, onClose }: WorkerModalProps) => {
 
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2);
+  };
+
+  const handleEditDetails = () => {
+    if (onEditWorker) {
+      onEditWorker(worker);
+      onClose();
+    } else {
+      toast({
+        title: "Feature Coming Soon",
+        description: "Worker editing functionality will be available soon.",
+      });
+    }
+  };
+
+  const handleAddCertification = () => {
+    if (onAddCertification) {
+      onAddCertification(worker.id);
+      onClose();
+    } else {
+      toast({
+        title: "Feature Coming Soon",
+        description: "Add certification functionality will be available soon.",
+      });
+    }
+  };
+
+  const handleGenerateReport = () => {
+    const activeCerts = worker.certifications.filter(cert => cert.status === 'active');
+    const expiringSoon = worker.certifications.filter(cert => cert.status === 'expiring_soon');
+    const expired = worker.certifications.filter(cert => cert.status === 'expired');
+    
+    const printWindow = window.open('', '_blank');
+    const printContent = `
+      <html>
+        <head>
+          <title>Worker Report - ${worker.nameOfWorkers}</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; color: #333; }
+            .header { border-bottom: 2px solid #ddd; padding-bottom: 20px; margin-bottom: 20px; }
+            .worker-info { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+            .section { margin-bottom: 20px; }
+            .section h3 { color: #2563eb; border-bottom: 1px solid #ddd; padding-bottom: 8px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; font-weight: bold; }
+            tr:nth-child(even) { background-color: #f9f9f9; }
+            .status-active { background-color: #d4edda; color: #155724; padding: 2px 8px; border-radius: 4px; }
+            .status-expiring { background-color: #fff3cd; color: #856404; padding: 2px 8px; border-radius: 4px; }
+            .status-expired { background-color: #f8d7da; color: #721c24; padding: 2px 8px; border-radius: 4px; }
+            .summary-stats { display: flex; gap: 20px; margin: 20px 0; }
+            .stat-card { background: #f8f9fa; padding: 15px; border-radius: 8px; text-align: center; flex: 1; }
+            .stat-number { font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+            .print-date { text-align: right; color: #666; font-size: 12px; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>Worker Report</h1>
+            <div class="print-date">Generated on: ${new Date().toLocaleDateString('en-GB')} ${new Date().toLocaleTimeString()}</div>
+          </div>
+          
+          <div class="worker-info">
+            <h2>${worker.nameOfWorkers}</h2>
+            <p><strong>Worker ID:</strong> ${worker.workersId}</p>
+            <p><strong>Designation:</strong> ${worker.designation || 'Not specified'}</p>
+            <p><strong>Contact:</strong> ${worker.contactNo || 'Not provided'}</p>
+            <p><strong>Nationality:</strong> ${worker.nationality || 'Not provided'}</p>
+            <p><strong>NRIC/Fin No:</strong> ${worker.nricFinNo || 'Not specified'}</p>
+            <p><strong>Date of Birth:</strong> ${worker.dateOfBirth ? new Date(worker.dateOfBirth).toLocaleDateString('en-GB') : 'Not specified'}</p>
+            <p><strong>Date of Expiry:</strong> ${worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toLocaleDateString('en-GB') : 'Not specified'}</p>
+          </div>
+          
+          <div class="summary-stats">
+            <div class="stat-card">
+              <div class="stat-number">${worker.certifications.length}</div>
+              <div>Total Certifications</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-number">${activeCerts.length}</div>
+              <div>Active</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-number">${expiringSoon.length}</div>
+              <div>Expiring Soon</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-number">${expired.length}</div>
+              <div>Expired</div>
+            </div>
+          </div>
+          
+          <div class="section">
+            <h3>Certifications Details</h3>
+            ${worker.certifications.length > 0 ? `
+              <table>
+                <thead>
+                  <tr>
+                    <th>Certification</th>
+                    <th>Certificate No.</th>
+                    <th>Issued Date</th>
+                    <th>Expiry Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${worker.certifications.map(cert => `
+                    <tr>
+                      <td>${cert.name}</td>
+                      <td>${cert.certificateNumber || 'N/A'}</td>
+                      <td>${cert.issuedDate ? new Date(cert.issuedDate).toLocaleDateString('en-GB') : 'Not set'}</td>
+                      <td>${cert.expiryDate ? new Date(cert.expiryDate).toLocaleDateString('en-GB') : 'No expiry'}</td>
+                      <td><span class="status-${cert.status === 'active' ? 'active' : cert.status === 'expiring_soon' ? 'expiring' : 'expired'}">${cert.status.charAt(0).toUpperCase() + cert.status.slice(1).replace('_', ' ')}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            ` : '<p>No certifications recorded for this worker.</p>'}
+          </div>
+        </body>
+      </html>
+    `;
+    
+    if (printWindow) {
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      
+      toast({
+        title: "Report Generated",
+        description: `Worker report for ${worker.nameOfWorkers} has been generated.`,
+      });
+    }
   };
 
   return (
@@ -132,15 +270,25 @@ const WorkerModal = ({ worker, isOpen, onClose }: WorkerModalProps) => {
             <div className="space-y-4">
               <h3 className="font-semibold text-gray-900">Quick Actions</h3>
               <div className="space-y-2">
-                <Button className="w-full bg-primary hover:bg-blue-700">
+                <Button 
+                  className="w-full bg-primary hover:bg-blue-700"
+                  onClick={handleEditDetails}
+                >
                   <Edit className="mr-2 h-4 w-4" />
                   Edit Details
                 </Button>
-                <Button className="w-full bg-secondary hover:bg-green-700">
+                <Button 
+                  className="w-full bg-secondary hover:bg-green-700"
+                  onClick={handleAddCertification}
+                >
                   <Plus className="mr-2 h-4 w-4" />
                   Add Certification
                 </Button>
-                <Button variant="secondary" className="w-full">
+                <Button 
+                  variant="secondary" 
+                  className="w-full"
+                  onClick={handleGenerateReport}
+                >
                   <FileText className="mr-2 h-4 w-4" />
                   Generate Report
                 </Button>
