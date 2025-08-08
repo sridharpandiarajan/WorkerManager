@@ -107,6 +107,9 @@ const WorkerModal = ({ worker, isOpen, onClose }: WorkerModalProps) => {
                           </div>
                           <div>
                             <p className="font-medium text-gray-900">{cert.name}</p>
+                            <p className="text-sm text-gray-600">
+                              Certificate: {cert.certificateNumber || 'N/A'}
+                            </p>
                             <p className="text-sm text-gray-500">
                               {cert.expiryDate 
                                 ? `Valid until: ${new Date(cert.expiryDate).toLocaleDateString()}`

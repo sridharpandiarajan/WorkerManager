@@ -32,6 +32,7 @@ export const certifications = pgTable("certifications", {
   workerId: varchar("worker_id").references(() => workers.id).notNull(),
   courseId: varchar("course_id").references(() => courses.id).notNull(),
   name: text("name").notNull(),
+  certificateNumber: text("certificate_number"),
   issuedDate: timestamp("issued_date"),
   expiryDate: timestamp("expiry_date"),
   status: text("status").notNull().default("active"), // active, expired, expiring_soon

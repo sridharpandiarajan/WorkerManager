@@ -28,7 +28,11 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
     dateOfExpiry: "",
     dateOfBirth: "",
   });
-  const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
+  const [selectedCourses, setSelectedCourses] = useState<{
+    courseId: string;
+    certificateNumber: string;
+    expiryDate: string;
+  }[]>([]);
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -82,9 +86,19 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
     }
 
     const submitData = {
-      ...formData,
-      dateOfExpiry: formData.dateOfExpiry ? new Date(formData.dateOfExpiry) : null,
-      dateOfBirth: formData.dateOfBirth ? new Date(formData.dateOfBirth) : null,
+      worker: {
+        ...formData,
+        dateOfExpiry: formData.dateOfExpiry ? new Date(formData.dateOfExpiry) : null,
+        dateOfBirth: formData.dateOfBirth ? new Date(formData.dateOfBirth) : null,
+      },
+      certifications: selectedCourses.map(course => ({
+        courseId: course.courseId,
+        name: courses.find(c => c.id === course.courseId)?.name || '',
+        certificateNumber: course.certificateNumber,
+        expiryDate: course.expiryDate ? new Date(course.expiryDate) : null,
+        issuedDate: new Date(),
+        status: 'active'
+      }))
     };
 
     createWorkerMutation.mutate(submitData);
@@ -105,17 +119,28 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
       dateOfBirth: "",
     });
     setSelectedCourses([]);
+    setTempCourseData({ courseId: "", certificateNumber: "", expiryDate: "" });
     onClose();
   };
 
-  const addCourse = (courseId: string) => {
-    if (!selectedCourses.includes(courseId)) {
-      setSelectedCourses([...selectedCourses, courseId]);
+  const [tempCourseData, setTempCourseData] = useState({
+    courseId: "",
+    certificateNumber: "",
+    expiryDate: ""
+  });
+
+  const addCourse = () => {
+    if (tempCourseData.courseId && tempCourseData.certificateNumber) {
+      const exists = selectedCourses.find(c => c.courseId === tempCourseData.courseId);
+      if (!exists) {
+        setSelectedCourses([...selectedCourses, { ...tempCourseData }]);
+        setTempCourseData({ courseId: "", certificateNumber: "", expiryDate: "" });
+      }
     }
   };
 
   const removeCourse = (courseId: string) => {
-    setSelectedCourses(selectedCourses.filter(id => id !== courseId));
+    setSelectedCourses(selectedCourses.filter(c => c.courseId !== courseId));
   };
 
   return (
@@ -244,36 +269,75 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">Assign Courses</h3>
             
-            <div>
-              <Label htmlFor="courseSelect">Select Course</Label>
-              <Select onValueChange={addCourse}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a course to assign" />
-                </SelectTrigger>
-                <SelectContent>
-                  {courses.map((course) => (
-                    <SelectItem key={course.id} value={course.id}>
-                      {course.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="courseSelect">Select Course</Label>
+                <Select onValueChange={(value) => setTempCourseData({...tempCourseData, courseId: value})}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a course" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {courses.map((course) => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
+                <Label htmlFor="certificateNumber">Certificate Number</Label>
+                <Input
+                  id="certificateNumber"
+                  value={tempCourseData.certificateNumber}
+                  onChange={(e) => setTempCourseData({...tempCourseData, certificateNumber: e.target.value})}
+                  placeholder="Enter certificate number"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="courseExpiryDate">Certificate Expiry Date</Label>
+                <Input
+                  id="courseExpiryDate"
+                  type="date"
+                  value={tempCourseData.expiryDate}
+                  onChange={(e) => setTempCourseData({...tempCourseData, expiryDate: e.target.value})}
+                />
+              </div>
+            </div>
+            
+            <div className="flex justify-start">
+              <Button
+                type="button"
+                onClick={addCourse}
+                disabled={!tempCourseData.courseId || !tempCourseData.certificateNumber}
+                className="bg-secondary hover:bg-green-700"
+              >
+                Add Course
+              </Button>
             </div>
 
             {selectedCourses.length > 0 && (
               <div>
                 <Label>Selected Courses</Label>
                 <div className="space-y-2 mt-2">
-                  {selectedCourses.map((courseId) => {
-                    const course = courses.find(c => c.id === courseId);
+                  {selectedCourses.map((courseData, index) => {
+                    const course = courses.find(c => c.id === courseData.courseId);
                     return (
-                      <div key={courseId} className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                        <span>{course?.name}</span>
+                      <div key={index} className="flex items-center justify-between p-3 bg-gray-50 rounded border">
+                        <div className="flex-1">
+                          <div className="font-medium">{course?.name}</div>
+                          <div className="text-sm text-gray-600">
+                            Certificate: {courseData.certificateNumber}
+                            {courseData.expiryDate && ` • Expires: ${new Date(courseData.expiryDate).toLocaleDateString()}`}
+                          </div>
+                        </div>
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          onClick={() => removeCourse(courseId)}
+                          onClick={() => removeCourse(courseData.courseId)}
                         >
                           Remove
                         </Button>

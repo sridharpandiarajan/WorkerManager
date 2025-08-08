@@ -45,10 +45,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/workers", async (req, res) => {
     try {
-      const validatedData = insertWorkerSchema.parse(req.body);
-      const worker = await storage.createWorker(validatedData);
-      res.status(201).json(worker);
+      const { worker: workerData, certifications = [] } = req.body;
+      const validatedWorkerData = insertWorkerSchema.parse(workerData);
+      const worker = await storage.createWorker(validatedWorkerData);
+      
+      // Create certifications for the worker
+      const createdCertifications = [];
+      for (const cert of certifications) {
+        const certificationData = {
+          workerId: worker.id,
+          courseId: cert.courseId,
+          name: cert.name,
+          certificateNumber: cert.certificateNumber,
+          issuedDate: cert.issuedDate ? new Date(cert.issuedDate) : new Date(),
+          expiryDate: cert.expiryDate ? new Date(cert.expiryDate) : null,
+          status: cert.status || 'active'
+        };
+        const validatedCertData = insertCertificationSchema.parse(certificationData);
+        const certification = await storage.createCertification(validatedCertData);
+        createdCertifications.push(certification);
+      }
+      
+      res.status(201).json({ 
+        worker, 
+        certifications: createdCertifications 
+      });
     } catch (error) {
+      console.error('Error creating worker:', error);
       res.status(400).json({ message: "Invalid worker data" });
     }
   });

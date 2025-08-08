@@ -151,6 +151,7 @@ const Certifications = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Certification</TableHead>
+                  <TableHead>Certificate No.</TableHead>
                   <TableHead>Worker</TableHead>
                   <TableHead>Issued Date</TableHead>
                   <TableHead>Expiry Date</TableHead>
@@ -163,6 +164,9 @@ const Certifications = () => {
                   <TableRow key={cert.id}>
                     <TableCell>
                       <div className="font-medium">{cert.name}</div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="font-mono text-sm">{cert.certificateNumber || 'N/A'}</div>
                     </TableCell>
                     <TableCell>
                       <div className="text-gray-900">Worker #{cert.workerId.slice(0, 8)}</div>

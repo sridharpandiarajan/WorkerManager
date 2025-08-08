@@ -215,6 +215,7 @@ export class MemStorage implements IStorage {
     const certification: Certification = { 
       ...insertCertification, 
       id,
+      certificateNumber: insertCertification.certificateNumber || null,
       issuedDate: insertCertification.issuedDate || null,
       expiryDate: insertCertification.expiryDate || null,
       status: insertCertification.status || "active"
