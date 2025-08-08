@@ -481,12 +481,29 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createWorkersInBulk(workersList: any[]): Promise<Worker[]> {
-    const createdWorkers = [];
+    const processedWorkers = [];
     for (const worker of workersList) {
-      const created = await this.createWorker(worker);
-      createdWorkers.push(created);
+      try {
+        // Try to create new worker
+        const created = await this.createWorker(worker);
+        processedWorkers.push(created);
+      } catch (error: any) {
+        if (error.code === '23505') {
+          // Duplicate key error - update existing worker instead
+          console.log(`Worker ${worker.workersId} already exists, updating...`);
+          const existingWorker = await this.getWorkerByEmployeeId(worker.workersId);
+          if (existingWorker) {
+            const updated = await this.updateWorker(existingWorker.id, worker);
+            if (updated) {
+              processedWorkers.push(updated);
+            }
+          }
+        } else {
+          console.error(`Failed to process worker ${worker.workersId}:`, error.message);
+        }
+      }
     }
-    return createdWorkers;
+    return processedWorkers;
   }
 }
 

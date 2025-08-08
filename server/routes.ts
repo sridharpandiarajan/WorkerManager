@@ -261,11 +261,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       });
 
-      const createdWorkers = await storage.createWorkersInBulk(processedWorkers);
+      const processedResults = await storage.createWorkersInBulk(processedWorkers);
+      const importedCount = processedResults.length;
+      const skippedCount = issues.length;
+      const totalProcessed = workers.length;
+      
       res.json({ 
-        message: `Successfully imported ${createdWorkers.length} workers`,
-        workers: createdWorkers,
-        skipped: issues.length
+        message: `Successfully processed ${importedCount} workers (${totalProcessed - importedCount} duplicates updated/skipped, ${skippedCount} invalid rows skipped)`,
+        workers: processedResults,
+        stats: {
+          imported: importedCount,
+          skipped: skippedCount,
+          duplicates: totalProcessed - importedCount,
+          totalRows: data.length
+        }
       });
     } catch (error) {
       console.error('Import error:', error);
