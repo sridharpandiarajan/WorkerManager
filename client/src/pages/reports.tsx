@@ -80,7 +80,7 @@ const Reports = () => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'workers-report.csv';
+        a.download = 'worker_list.csv';
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(url);

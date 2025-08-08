@@ -492,18 +492,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ...csvData.map(row => row.map(cell => `"${cell}"`).join(','))
       ].join('\n');
       
-      // Generate filename
-      const now = new Date();
-      const dateStr = now.toISOString().split('T')[0].replace(/-/g, '');
-      const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '');
-      const filename = `WorkerData_${dateStr}_${timeStr}.csv`;
+      // Use simple, standard filename
+      const filename = 'worker_list.csv';
       
-      // Set CSV headers
-      res.setHeader('Content-Type', 'text/csv');
+      // Add BOM for text file recognition and use plain text type
+      const csvWithBOM = '\uFEFF' + csvContent;
+      
+      // Set minimal, standard headers
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-      res.setHeader('Cache-Control', 'no-cache');
       
-      res.send(csvContent);
+      res.send(csvWithBOM);
     } catch (error) {
       console.error('CSV Export error:', error);
       res.status(500).json({ message: "Failed to export CSV data" });
