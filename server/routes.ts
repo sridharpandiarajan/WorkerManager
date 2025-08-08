@@ -185,8 +185,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('Available columns:', Object.keys(data[0] as any));
       }
 
+      // Get all courses from database to match column names
+      const allCourses = await storage.getAllCourses();
+      const courseMap = new Map();
+      for (const course of allCourses) {
+        courseMap.set(course.name.toLowerCase(), course);
+      }
+
       const workers = [];
       const issues = [];
+      const workersWithCertifications = [];
       
       for (let index = 0; index < data.length; index++) {
         const row = data[index] as any;
@@ -209,7 +217,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (!worker.workersId || !worker.nameOfWorkers) {
           issues.push(`Row ${index + 2}: Missing required fields - Workers ID: '${worker.workersId}', Name: '${worker.nameOfWorkers}'`);
         } else {
+          // Check for course certifications in additional columns
+          const certifications = [];
+          
+          // Check for course-related columns in the Excel data
+          const courseColumns = ['SPIC', 'BCSSC/CSC', 'First Aid', 'bizsafe Level 1', 'bizsafe Level 2', 'WSH Level B - Safety Coordinator', 'WSH Level C - Safety Officer', 'Coretrade', 'Multiskill', 'Direct R1', 'MBF', 'CSOC'];
+          
+          for (const courseColumn of courseColumns) {
+            if (row[courseColumn] && row[courseColumn] !== '') {
+              const course = courseMap.get(courseColumn.toLowerCase());
+              if (course) {
+                certifications.push({
+                  courseId: course.id,
+                  courseName: course.name,
+                  expiryDate: row[courseColumn],
+                  status: 'active'
+                });
+              }
+            }
+          }
+          
           workers.push(worker);
+          workersWithCertifications.push({
+            worker,
+            certifications
+          });
         }
       }
       
@@ -261,18 +293,83 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       });
 
-      const processedResults = await storage.createWorkersInBulk(processedWorkers);
+      // Process workers and their certifications
+      const processedResults = [];
+      let certificationsCreated = 0;
+      
+      for (let i = 0; i < workersWithCertifications.length; i++) {
+        const item = workersWithCertifications[i];
+        const processedWorker = processedWorkers[i];
+        
+        try {
+          // Create or update worker
+          let worker;
+          try {
+            worker = await storage.createWorker(processedWorker);
+          } catch (error: any) {
+            if (error.code === '23505') {
+              // Duplicate - update existing
+              const existing = await storage.getWorkerByEmployeeId(processedWorker.workersId);
+              if (existing) {
+                worker = await storage.updateWorker(existing.id, processedWorker);
+              }
+            } else {
+              console.error(`Failed to process worker ${processedWorker.workersId}:`, error.message);
+              continue;
+            }
+          }
+          
+          if (worker) {
+            processedResults.push(worker);
+            
+            // Create certifications for this worker
+            for (const cert of item.certifications) {
+              try {
+                // Check if certification already exists
+                const existingCerts = await storage.getCertificationsByWorker(worker.id);
+                const existingCert = existingCerts.find(c => c.courseId === cert.courseId);
+                
+                const certData = {
+                  workerId: worker.id,
+                  courseId: cert.courseId,
+                  name: cert.courseName,
+                  certificateNumber: null,
+                  issuedDate: new Date(),
+                  expiryDate: cert.expiryDate ? new Date(cert.expiryDate) : null,
+                  status: cert.status
+                };
+                
+                if (existingCert) {
+                  // Update existing certification
+                  await storage.updateCertification(existingCert.id, {
+                    expiryDate: cert.expiryDate ? new Date(cert.expiryDate) : null,
+                    status: cert.status
+                  });
+                } else {
+                  // Create new certification
+                  await storage.createCertification(certData);
+                }
+                certificationsCreated++;
+              } catch (certError) {
+                console.error(`Failed to create certification for worker ${worker.workersId}:`, certError);
+              }
+            }
+          }
+        } catch (error) {
+          console.error(`Failed to process worker:`, error);
+        }
+      }
+      
       const importedCount = processedResults.length;
       const skippedCount = issues.length;
-      const totalProcessed = workers.length;
       
       res.json({ 
-        message: `Successfully processed ${importedCount} workers (${totalProcessed - importedCount} duplicates updated/skipped, ${skippedCount} invalid rows skipped)`,
+        message: `Successfully processed ${importedCount} workers and ${certificationsCreated} certifications (${skippedCount} invalid rows skipped)`,
         workers: processedResults,
         stats: {
-          imported: importedCount,
+          workersProcessed: importedCount,
+          certificationsCreated,
           skipped: skippedCount,
-          duplicates: totalProcessed - importedCount,
           totalRows: data.length
         }
       });
