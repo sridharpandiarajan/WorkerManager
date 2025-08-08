@@ -322,22 +322,33 @@ const Dashboard = () => {
               <Card className="p-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">Alerts</h3>
                 <div className="space-y-4">
-                  {expiringCerts.slice(0, 3).map((cert: any, index: number) => (
-                    <div
-                      key={index}
-                      className="flex items-start space-x-3 p-3 bg-red-50 border border-red-200 rounded-lg"
-                    >
-                      <div className="w-2 h-2 bg-destructive rounded-full mt-2"></div>
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-gray-900">
-                          {cert.worker.nameOfWorkers}'s {cert.name} expires soon
-                        </p>
-                        <p className="text-xs text-gray-600">
-                          {cert.expiryDate ? new Date(cert.expiryDate).toLocaleDateString('en-GB') : 'No expiry date'}
-                        </p>
+                  {expiringCerts.slice(0, 3).map((cert: any, index: number) => {
+                    const expiryDate = cert.expiryDate ? new Date(cert.expiryDate) : null;
+                    const isExpired = expiryDate ? expiryDate <= new Date() : false;
+                    
+                    return (
+                      <div
+                        key={index}
+                        className={`flex items-start space-x-3 p-3 border rounded-lg ${
+                          isExpired 
+                            ? 'bg-red-100 border-red-300' 
+                            : 'bg-amber-50 border-amber-200'
+                        }`}
+                      >
+                        <div className={`w-2 h-2 rounded-full mt-2 ${
+                          isExpired ? 'bg-red-600' : 'bg-amber-600'
+                        }`}></div>
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-gray-900">
+                            {cert.worker.nameOfWorkers}'s {cert.name} {isExpired ? 'has expired' : 'expires soon'}
+                          </p>
+                          <p className="text-xs text-gray-600">
+                            {expiryDate ? expiryDate.toLocaleDateString('en-GB') : 'No expiry date'}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   
                   {expiringCerts.length === 0 && (
                     <div className="flex items-start space-x-3 p-3 bg-green-50 border border-green-200 rounded-lg">
