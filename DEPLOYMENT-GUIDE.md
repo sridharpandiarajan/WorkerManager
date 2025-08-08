@@ -1,5 +1,9 @@
 # WorkerPro Vercel Deployment Guide
 
+## ✅ FIXED: Node.js Version Error
+
+**Issue Resolved:** Updated to Node.js 18.x (was 20.x) to match Vercel requirements.
+
 ## Quick Fix for Permission Error
 
 If you encounter "Permission denied" error with `./build.sh`, the deployment package now includes a fix in `vercel.json` that automatically makes the script executable.
@@ -7,7 +11,7 @@ If you encounter "Permission denied" error with `./build.sh`, the deployment pac
 ## Deployment Steps
 
 ### 1. Download and Extract
-- Download `workerpro-deployment-fixed.zip` 
+- Download `workerpro-vercel-nodejs18.zip` 
 - Extract to a new folder on your computer
 
 ### 2. Push to GitHub
