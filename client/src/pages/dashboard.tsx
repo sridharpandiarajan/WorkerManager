@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { 
   Users, 
   GraduationCap, 
@@ -24,6 +25,7 @@ import WorkerForm from "@/components/worker-form";
 
 const Dashboard = () => {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorker, setSelectedWorker] = useState<WorkerWithCertifications | null>(null);
   const [showWorkerForm, setShowWorkerForm] = useState(false);
@@ -122,7 +124,7 @@ const Dashboard = () => {
         <main className="flex-1 overflow-y-auto p-6">
           {/* Statistics Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <Card className="p-6">
+            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setLocation('/workers')}>
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 font-medium">Total Workers</p>
@@ -135,7 +137,7 @@ const Dashboard = () => {
               </div>
             </Card>
 
-            <Card className="p-6">
+            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setLocation('/courses')}>
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 font-medium">Active Courses</p>
@@ -148,7 +150,7 @@ const Dashboard = () => {
               </div>
             </Card>
 
-            <Card className="p-6">
+            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setLocation('/certifications')}>
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 font-medium">Certifications</p>
@@ -161,7 +163,7 @@ const Dashboard = () => {
               </div>
             </Card>
 
-            <Card className="p-6">
+            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setLocation('/certifications')}>
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 font-medium">Expiring Soon</p>
