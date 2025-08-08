@@ -57,20 +57,12 @@ export class MemStorage implements IStorage {
 
   private async initializeSampleData() {
     const courseNames = [
-      "Contents", "MSDU1", "CSPty1", "H&F", "CSO", "SHOOCS", "Fire drill", "Higher", "SPERA", "Safety", 
-      "Scaffold", "Asbestos", "Lifting", "Orientated", "Competent", "Appointed", "Self", "Qualified", 
-      "Scaffold", "H&S", "Eye", "Construction", "Fire", "Rigger", "Operations", "Pressure", "Confined", 
-      "Manual", "Blaster", "Forklift", "Vehicle", "Crane", "Fall", "Excavator", "Machinery", "High", 
-      "Risk", "Work", "Permit", "SSOW", "SSO", "SSS", "OSHA", "Safety Officer", "Safety Supervisor", 
-      "First Aid", "CPR", "AED", "Medical", "Emergency", "Response", "Rescue", "Height", "Working", 
-      "Hot Work", "Cold Work", "Entry", "Space", "Gas", "Testing", "Monitor", "Detector", "Equipment", 
-      "Tools", "Personal", "Protective", "PPE", "Harness", "Helmet", "Gloves", "Boots", "Safety Shoes", 
-      "Glasses", "Goggles", "Mask", "Respirator", "Hearing", "Protection", "Earplugs", "Environmental", 
-      "Waste", "Chemical", "Hazardous", "Material", "MSDS", "SDS", "Training", "Orientation", 
-      "Induction", "Briefing", "Toolbox", "Talk", "Meeting", "Discussion", "Report", "Investigation", 
-      "Incident", "Accident", "Near Miss", "Hazard", "Risk Assessment", "JSA", "JHA", "HIRA", 
-      "Permit to Work", "Work Permit", "Isolation", "LOTO", "Lockout", "Tagout", "Energy", "Control", 
-      "Electrical", "Mechanical", "Hydraulic", "Pneumatic", "Thermal", "Gravitational", "Stored"
+      "Coretrade", "Multiskill", "Direct R1", "MBF", "CSOC", "BCSSC/CSC", "First Aid", 
+      "bizsafe Level 1", "bizsafe Level 2", "Boomlift Operator", "Scissorlift Operator", 
+      "Gondola Operator", "Lifting Supervisor", "Scaffolding Supervisor", "Metal Scaffold Supervisor", 
+      "Scaffold Erector", "Welder's Cert", "EPIC (DTL)", "EPIC (NEL)", "SPIC", "WAH Worker", 
+      "Managing WAH", "WSH Level B - Safety Coordinator", "WSH Level C - Safety Officer", 
+      "Signalman / Rigger", "Register Earthwork Supervisor", "Airport Pass", "Boustead Pass", "JTC Course"
     ];
 
     for (const courseName of courseNames) {
