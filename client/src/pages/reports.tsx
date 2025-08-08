@@ -42,7 +42,7 @@ const Reports = () => {
   });
 
   const { data: expiring = [] } = useQuery<any[]>({
-    queryKey: ['/api/certifications/expiring/30'],
+    queryKey: ['/api/certifications/expiring/60'],
   });
 
   const handleExportWorkers = async () => {
@@ -268,7 +268,7 @@ const Reports = () => {
                 <div className="flex items-center justify-between p-3 bg-amber-50 rounded-lg border border-amber-200">
                   <div>
                     <p className="font-medium text-amber-800">Expiring certifications detected</p>
-                    <p className="text-sm text-amber-600">{expiring.length} certifications need attention</p>
+                    <p className="text-sm text-amber-600">{expiring.length} certifications need attention within 2 months</p>
                   </div>
                   <div className="text-sm text-amber-600">
                     Active Alert

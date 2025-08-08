@@ -340,7 +340,7 @@ export class DatabaseStorage implements IStorage {
         let status = 'active';
         if (daysUntilExpiry < 0) {
           status = 'expired';
-        } else if (daysUntilExpiry <= 30) {
+        } else if (daysUntilExpiry <= 60) {
           status = 'expiring_soon';
         }
         
@@ -452,7 +452,7 @@ export class DatabaseStorage implements IStorage {
       let status = 'active';
       if (daysUntilExpiry < 0) {
         status = 'expired';
-      } else if (daysUntilExpiry <= 30) {
+      } else if (daysUntilExpiry <= 60) {
         status = 'expiring_soon';
       }
       

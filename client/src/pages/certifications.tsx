@@ -22,7 +22,7 @@ const Certifications = () => {
   });
 
   const { data: expiring = [] } = useQuery<any[]>({
-    queryKey: ['/api/certifications/expiring/30'],
+    queryKey: ['/api/certifications/expiring/60'],
   });
 
   const getStatusBadge = (status: string) => {
@@ -79,43 +79,15 @@ const Certifications = () => {
 
       {/* Content */}
       <main className="flex-1 overflow-y-auto p-6 space-y-6">
-        {/* Alerts */}
-        {expiring.length > 0 && (
-          <Card className="border-amber-200 bg-amber-50">
-            <CardHeader>
-              <CardTitle className="flex items-center text-amber-800">
-                <AlertTriangle className="mr-2 h-5 w-5" />
-                Certifications Expiring Soon
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-amber-700 mb-2">
-                {expiring.length} certification(s) expire within the next 30 days
-              </p>
-              <div className="space-y-2">
-                {expiring.slice(0, 3).map((cert: any) => (
-                  <div key={cert.id} className="text-sm text-amber-800">
-                    • {cert.worker.name} - {cert.name} 
-                    {cert.expiryDate && ` (expires ${new Date(cert.expiryDate).toLocaleDateString()})`}
-                  </div>
-                ))}
-                {expiring.length > 3 && (
-                  <p className="text-sm text-amber-700">And {expiring.length - 3} more...</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
         {/* Statistics */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card>
+          <Card className="cursor-pointer hover:shadow-md transition-shadow">
             <CardContent className="p-6">
               <div className="text-2xl font-bold text-gray-900">{certifications.length}</div>
               <p className="text-sm text-gray-600">Total Certifications</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="cursor-pointer hover:shadow-md transition-shadow">
             <CardContent className="p-6">
               <div className="text-2xl font-bold text-secondary">
                 {certifications.filter((c: any) => c.status === 'active').length}
@@ -123,7 +95,7 @@ const Certifications = () => {
               <p className="text-sm text-gray-600">Active</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="cursor-pointer hover:shadow-md transition-shadow">
             <CardContent className="p-6">
               <div className="text-2xl font-bold text-accent">
                 {certifications.filter((c: any) => c.status === 'expiring_soon').length}
@@ -131,7 +103,7 @@ const Certifications = () => {
               <p className="text-sm text-gray-600">Expiring Soon</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="cursor-pointer hover:shadow-md transition-shadow">
             <CardContent className="p-6">
               <div className="text-2xl font-bold text-destructive">
                 {certifications.filter((c: any) => c.status === 'expired').length}
