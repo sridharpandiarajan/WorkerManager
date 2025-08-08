@@ -18,15 +18,6 @@ const Reports = () => {
   const { toast } = useToast();
   const [location, setLocation] = useLocation();
 
-  // Check if export parameter is in URL
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('export') === 'true') {
-      handleExportWorkers();
-      // Clean up URL
-      setLocation('/reports');
-    }
-  }, [setLocation]);
 
   const { data: stats } = useQuery<{
     totalWorkers: number;
@@ -45,59 +36,6 @@ const Reports = () => {
     queryKey: ['/api/certifications/expiring/60'],
   });
 
-  const handleExportWorkers = async () => {
-    try {
-      const response = await fetch('/api/export/workers');
-      if (response.ok) {
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'workers-report.xlsx';
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-        toast({
-          title: "Excel export completed",
-          description: "Workers Excel report has been downloaded.",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Export failed",
-        description: "Failed to export Excel report.",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleExportCSV = async () => {
-    try {
-      const response = await fetch('/api/export/workers-csv');
-      if (response.ok) {
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'worker_list.csv';
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-        toast({
-          title: "CSV export completed",
-          description: "Workers CSV report has been downloaded (virus-safe format).",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "CSV export failed",
-        description: "Failed to export CSV report.",
-        variant: "destructive",
-      });
-    }
-  };
 
   const handleExportCertifications = async () => {
     toast({
@@ -120,18 +58,12 @@ const Reports = () => {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold text-gray-900">Reports</h2>
-            <p className="text-sm text-gray-600">Generate and export various reports</p>
+            <p className="text-sm text-gray-600">View data summaries and navigate to detailed sections</p>
           </div>
-          <div className="flex items-center space-x-2">
-            <Button onClick={handleExportWorkers} className="bg-primary hover:bg-blue-700">
-              <Download className="mr-2 h-4 w-4" />
-              Excel Export
-            </Button>
-            <Button onClick={handleExportCSV} variant="outline">
-              <Download className="mr-2 h-4 w-4" />
-              CSV Export
-            </Button>
-          </div>
+          <Button onClick={() => setLocation('/workers')} className="bg-primary hover:bg-blue-700">
+            <BarChart3 className="mr-2 h-4 w-4" />
+            View All Data
+          </Button>
         </div>
       </header>
 
@@ -192,64 +124,51 @@ const Reports = () => {
           </Card>
         </div>
 
-        {/* Export Options */}
+        {/* Navigation Options */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Data Export */}
+          {/* Data Navigation */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <Download className="mr-2 h-5 w-5" />
-                Data Export
+                <BarChart3 className="mr-2 h-5 w-5" />
+                Data Views
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <div className="space-y-2">
-                  <Button 
-                    onClick={handleExportWorkers}
-                    className="w-full justify-between bg-primary hover:bg-blue-700"
-                  >
-                    <span className="flex items-center">
-                      <Users className="mr-3 h-4 w-4" />
-                      Workers Excel Report
-                    </span>
-                    <Download className="h-4 w-4" />
-                  </Button>
-                  <Button 
-                    onClick={handleExportCSV}
-                    variant="outline"
-                    className="w-full justify-between"
-                  >
-                    <span className="flex items-center">
-                      <Users className="mr-3 h-4 w-4" />
-                      Workers CSV Report (Safe)
-                    </span>
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </div>
+                <Button 
+                  onClick={() => setLocation('/workers')}
+                  className="w-full justify-between bg-primary hover:bg-blue-700"
+                >
+                  <span className="flex items-center">
+                    <Users className="mr-3 h-4 w-4" />
+                    Workers Data
+                  </span>
+                  <span>→</span>
+                </Button>
                 
                 <Button 
-                  onClick={handleExportCertifications}
+                  onClick={() => setLocation('/certifications')}
                   variant="outline" 
                   className="w-full justify-between"
                 >
                   <span className="flex items-center">
                     <Tag className="mr-3 h-4 w-4" />
-                    Certifications Report
+                    Certifications View
                   </span>
-                  <Download className="h-4 w-4" />
+                  <span>→</span>
                 </Button>
                 
                 <Button 
-                  onClick={handleExportTraining}
+                  onClick={() => setLocation('/courses')}
                   variant="outline" 
                   className="w-full justify-between"
                 >
                   <span className="flex items-center">
                     <GraduationCap className="mr-3 h-4 w-4" />
-                    Training Records
+                    Courses View
                   </span>
-                  <Download className="h-4 w-4" />
+                  <span>→</span>
                 </Button>
               </div>
             </CardContent>
