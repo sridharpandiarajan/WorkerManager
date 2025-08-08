@@ -106,13 +106,7 @@ const Workers = () => {
         <main className="flex-1 overflow-y-auto p-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <span>All Workers ({filteredWorkers.length})</span>
-                <Button variant="outline" size="sm">
-                  <Download className="mr-2 h-4 w-4" />
-                  Export
-                </Button>
-              </CardTitle>
+              <CardTitle>All Workers ({filteredWorkers.length})</CardTitle>
             </CardHeader>
             <CardContent>
               <Table>
