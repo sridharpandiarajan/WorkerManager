@@ -1,7 +1,5 @@
 {
-  "buildCommand": "vite build",
-  "outputDirectory": "dist/public",
-  "framework": null,
+  "buildCommand": "./build.sh",
   "functions": {
     "server/index.ts": {
       "runtime": "@vercel/node"
