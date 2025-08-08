@@ -11,11 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus, AlertTriangle } from "lucide-react";
-import { useState } from "react";
+import { Search, Plus, AlertTriangle, Printer } from "lucide-react";
+import { useState, useMemo } from "react";
 
 const Certifications = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
 
   const { data: certifications = [], isLoading } = useQuery<any[]>({
     queryKey: ['/api/certifications'],
@@ -35,6 +36,93 @@ const Certifications = () => {
         return <Badge variant="destructive">Expired</Badge>;
       default:
         return <Badge variant="outline">Unknown</Badge>;
+    }
+  };
+
+  const filteredCertifications = useMemo(() => {
+    let filtered = certifications;
+    
+    // Apply status filter
+    if (selectedFilter && selectedFilter !== 'total') {
+      filtered = filtered.filter((cert: any) => cert.status === selectedFilter);
+    }
+    
+    // Apply search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter((cert: any) => 
+        cert.name.toLowerCase().includes(query) ||
+        cert.certificateNumber?.toLowerCase().includes(query) ||
+        cert.workerId.toLowerCase().includes(query)
+      );
+    }
+    
+    return filtered;
+  }, [certifications, selectedFilter, searchQuery]);
+
+  const handlePrint = () => {
+    const filterTitle = selectedFilter 
+      ? selectedFilter === 'total' 
+        ? 'All Certifications'
+        : selectedFilter === 'active' 
+          ? 'Active Certifications'
+          : selectedFilter === 'expiring_soon' 
+            ? 'Expiring Soon Certifications'
+            : 'Expired Certifications'
+      : 'All Certifications';
+    
+    const printWindow = window.open('', '_blank');
+    const printContent = `
+      <html>
+        <head>
+          <title>${filterTitle}</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 20px; }
+            h1 { color: #333; margin-bottom: 20px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; font-weight: bold; }
+            tr:nth-child(even) { background-color: #f9f9f9; }
+            .print-date { margin-bottom: 20px; color: #666; }
+          </style>
+        </head>
+        <body>
+          <h1>${filterTitle}</h1>
+          <div class="print-date">Generated on: ${new Date().toLocaleDateString('en-GB')} ${new Date().toLocaleTimeString()}</div>
+          <div>Total Records: ${filteredCertifications.length}</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Certification</th>
+                <th>Certificate No.</th>
+                <th>Worker ID</th>
+                <th>Issued Date</th>
+                <th>Expiry Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredCertifications.map((cert: any) => `
+                <tr>
+                  <td>${cert.name}</td>
+                  <td>${cert.certificateNumber || 'N/A'}</td>
+                  <td>${cert.workerId.slice(0, 8)}</td>
+                  <td>${cert.issuedDate ? new Date(cert.issuedDate).toLocaleDateString('en-GB') : 'Not set'}</td>
+                  <td>${cert.expiryDate ? new Date(cert.expiryDate).toLocaleDateString('en-GB') : 'No expiry'}</td>
+                  <td>${cert.status.charAt(0).toUpperCase() + cert.status.slice(1).replace('_', ' ')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `;
+    
+    if (printWindow) {
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
     }
   };
 
@@ -81,13 +169,23 @@ const Certifications = () => {
       <main className="flex-1 overflow-y-auto p-6 space-y-6">
         {/* Statistics */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Card 
+            className={`cursor-pointer hover:shadow-md transition-shadow ${
+              selectedFilter === 'total' ? 'ring-2 ring-blue-500 bg-blue-50' : ''
+            }`}
+            onClick={() => setSelectedFilter(selectedFilter === 'total' ? null : 'total')}
+          >
             <CardContent className="p-6">
               <div className="text-2xl font-bold text-gray-900">{certifications.length}</div>
               <p className="text-sm text-gray-600">Total Certifications</p>
             </CardContent>
           </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Card 
+            className={`cursor-pointer hover:shadow-md transition-shadow ${
+              selectedFilter === 'active' ? 'ring-2 ring-green-500 bg-green-50' : ''
+            }`}
+            onClick={() => setSelectedFilter(selectedFilter === 'active' ? null : 'active')}
+          >
             <CardContent className="p-6">
               <div className="text-2xl font-bold text-secondary">
                 {certifications.filter((c: any) => c.status === 'active').length}
@@ -95,7 +193,12 @@ const Certifications = () => {
               <p className="text-sm text-gray-600">Active</p>
             </CardContent>
           </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Card 
+            className={`cursor-pointer hover:shadow-md transition-shadow ${
+              selectedFilter === 'expiring_soon' ? 'ring-2 ring-yellow-500 bg-yellow-50' : ''
+            }`}
+            onClick={() => setSelectedFilter(selectedFilter === 'expiring_soon' ? null : 'expiring_soon')}
+          >
             <CardContent className="p-6">
               <div className="text-2xl font-bold text-accent">
                 {certifications.filter((c: any) => c.status === 'expiring_soon').length}
@@ -103,7 +206,12 @@ const Certifications = () => {
               <p className="text-sm text-gray-600">Expiring Soon</p>
             </CardContent>
           </Card>
-          <Card className="cursor-pointer hover:shadow-md transition-shadow">
+          <Card 
+            className={`cursor-pointer hover:shadow-md transition-shadow ${
+              selectedFilter === 'expired' ? 'ring-2 ring-red-500 bg-red-50' : ''
+            }`}
+            onClick={() => setSelectedFilter(selectedFilter === 'expired' ? null : 'expired')}
+          >
             <CardContent className="p-6">
               <div className="text-2xl font-bold text-destructive">
                 {certifications.filter((c: any) => c.status === 'expired').length}
@@ -116,7 +224,39 @@ const Certifications = () => {
         {/* Certifications Table */}
         <Card>
           <CardHeader>
-            <CardTitle>All Certifications</CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle>
+                {selectedFilter 
+                  ? selectedFilter === 'total' 
+                    ? 'All Certifications'
+                    : selectedFilter === 'active' 
+                      ? 'Active Certifications'
+                      : selectedFilter === 'expiring_soon' 
+                        ? 'Expiring Soon Certifications'
+                        : 'Expired Certifications'
+                  : 'All Certifications'} ({filteredCertifications.length})
+              </CardTitle>
+              {selectedFilter && (
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handlePrint}
+                    className="flex items-center space-x-1"
+                  >
+                    <Printer className="h-4 w-4" />
+                    <span>Print</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedFilter(null)}
+                  >
+                    Clear Filter
+                  </Button>
+                </div>
+              )}
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -132,7 +272,7 @@ const Certifications = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {certifications.map((cert: any) => (
+                {filteredCertifications.map((cert: any) => (
                   <TableRow key={cert.id}>
                     <TableCell>
                       <div className="font-medium">{cert.name}</div>
@@ -162,9 +302,23 @@ const Certifications = () => {
               </TableBody>
             </Table>
 
-            {certifications.length === 0 && (
+            {filteredCertifications.length === 0 && (
               <div className="text-center py-8">
-                <p className="text-gray-500">No certifications found.</p>
+                <p className="text-gray-500">
+                  {selectedFilter 
+                    ? `No ${selectedFilter === 'total' ? '' : selectedFilter.replace('_', ' ')} certifications found.`
+                    : 'No certifications found.'}
+                </p>
+                {selectedFilter && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setSelectedFilter(null)}
+                    className="mt-2"
+                  >
+                    Clear Filter
+                  </Button>
+                )}
               </div>
             )}
           </CardContent>
