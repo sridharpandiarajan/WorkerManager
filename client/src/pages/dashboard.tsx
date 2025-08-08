@@ -3,6 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { useLocation } from "wouter";
@@ -29,6 +31,8 @@ const Dashboard = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorker, setSelectedWorker] = useState<WorkerWithCertifications | null>(null);
   const [showWorkerForm, setShowWorkerForm] = useState(false);
+  const [showPermitModal, setShowPermitModal] = useState(false);
+  const [permitModalType, setPermitModalType] = useState<'expiring' | 'expired'>('expiring');
 
   const { data: stats, isLoading: statsLoading } = useQuery<{
     totalWorkers: number;
@@ -50,6 +54,31 @@ const Dashboard = () => {
   });
 
   const recentWorkers = workers.slice(0, 4);
+
+  // Filter workers by permit status
+  const getWorkersWithPermitStatus = (type: 'expiring' | 'expired') => {
+    const now = new Date();
+    const twoMonthsFromNow = new Date();
+    twoMonthsFromNow.setDate(now.getDate() + 60);
+    
+    if (type === 'expiring') {
+      return workers.filter(worker => 
+        worker.dateOfExpiry && 
+        new Date(worker.dateOfExpiry) > now && 
+        new Date(worker.dateOfExpiry) <= twoMonthsFromNow
+      );
+    } else {
+      return workers.filter(worker => 
+        worker.dateOfExpiry && 
+        new Date(worker.dateOfExpiry) <= now
+      );
+    }
+  };
+  
+  const handlePermitClick = (type: 'expiring' | 'expired') => {
+    setPermitModalType(type);
+    setShowPermitModal(true);
+  };
 
   const handleExportData = async () => {
     try {
@@ -178,7 +207,7 @@ const Dashboard = () => {
               </div>
             </Card>
 
-            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow">
+            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handlePermitClick('expiring')}>
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 font-medium">Permit Expire Soon</p>
@@ -191,7 +220,7 @@ const Dashboard = () => {
               </div>
             </Card>
 
-            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow">
+            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => handlePermitClick('expired')}>
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-gray-600 font-medium">Expired Permit</p>
@@ -407,6 +436,68 @@ const Dashboard = () => {
         isOpen={showWorkerForm}
         onClose={() => setShowWorkerForm(false)}
       />
+
+      {/* Permit Expiry Modal */}
+      <Dialog open={showPermitModal} onOpenChange={setShowPermitModal}>
+        <DialogContent className="max-w-4xl max-h-screen overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {permitModalType === 'expiring' ? 'Workers with Permits Expiring Soon' : 'Workers with Expired Permits'}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="mt-4">
+            {(() => {
+              const filteredWorkers = getWorkersWithPermitStatus(permitModalType);
+              return filteredWorkers.length > 0 ? (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Worker ID</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Designation</TableHead>
+                      <TableHead>Nationality</TableHead>
+                      <TableHead>Permit Expiry Date</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredWorkers.map((worker) => {
+                      const expiryDate = worker.dateOfExpiry ? new Date(worker.dateOfExpiry) : null;
+                      const isExpired = expiryDate ? expiryDate <= new Date() : false;
+                      
+                      return (
+                        <TableRow key={worker.id} className="cursor-pointer hover:bg-gray-50" onClick={() => {
+                          setSelectedWorker(worker);
+                          setShowPermitModal(false);
+                        }}>
+                          <TableCell>{worker.workersId}</TableCell>
+                          <TableCell>{worker.nameOfWorkers}</TableCell>
+                          <TableCell>{worker.designation || 'Not specified'}</TableCell>
+                          <TableCell>{worker.nationality || 'Not specified'}</TableCell>
+                          <TableCell>
+                            {expiryDate ? expiryDate.toLocaleDateString('en-GB') : 'No expiry date'}
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={isExpired ? 'destructive' : 'secondary'}>
+                              {isExpired ? 'Expired' : 'Expiring Soon'}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              ) : (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">
+                    No workers found with {permitModalType === 'expiring' ? 'permits expiring soon' : 'expired permits'}.
+                  </p>
+                </div>
+              );
+            })()} 
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
