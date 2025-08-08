@@ -241,7 +241,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   }
                 } else {
                   // For other courses, use the cell value as expiry date
-                  expiryDate = row[courseColumn];
+                  const cellValue = row[courseColumn];
+                  // Only set expiry date if it looks like a valid date
+                  if (cellValue && !isNaN(Date.parse(cellValue))) {
+                    expiryDate = cellValue;
+                  } else {
+                    // If it's not a valid date, skip creating expiry date but still create certification
+                    expiryDate = null;
+                  }
                 }
                 
                 certifications.push({
@@ -346,20 +353,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 const existingCerts = await storage.getCertificationsByWorker(worker.id);
                 const existingCert = existingCerts.find(c => c.courseId === cert.courseId);
                 
+                // Safe date parsing
+                let expiryDate = null;
+                if (cert.expiryDate) {
+                  const parsedDate = new Date(cert.expiryDate);
+                  if (!isNaN(parsedDate.getTime())) {
+                    expiryDate = parsedDate;
+                  }
+                }
+                
                 const certData = {
                   workerId: worker.id,
                   courseId: cert.courseId,
                   name: cert.courseName,
                   certificateNumber: null,
                   issuedDate: new Date(),
-                  expiryDate: cert.expiryDate ? new Date(cert.expiryDate) : null,
+                  expiryDate: expiryDate,
                   status: cert.status
                 };
                 
                 if (existingCert) {
-                  // Update existing certification
+                  // Update existing certification with safe date parsing
+                  let updateExpiryDate = null;
+                  if (cert.expiryDate) {
+                    const parsedDate = new Date(cert.expiryDate);
+                    if (!isNaN(parsedDate.getTime())) {
+                      updateExpiryDate = parsedDate;
+                    }
+                  }
+                  
                   await storage.updateCertification(existingCert.id, {
-                    expiryDate: cert.expiryDate ? new Date(cert.expiryDate) : null,
+                    expiryDate: updateExpiryDate,
                     status: cert.status
                   });
                 } else {
