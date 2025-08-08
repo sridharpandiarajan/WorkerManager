@@ -35,6 +35,8 @@ const Dashboard = () => {
     activeCourses: number;
     totalCertifications: number;
     expiringSoon: number;
+    permitExpiringSoon: number;
+    permitExpired: number;
   }>({
     queryKey: ['/api/stats'],
   });
@@ -81,8 +83,8 @@ const Dashboard = () => {
       <div className="flex-1 overflow-y-auto p-6">
         <div className="animate-pulse">
           <div className="h-8 bg-gray-200 rounded w-1/4 mb-4"></div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {[...Array(4)].map((_, i) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            {[...Array(6)].map((_, i) => (
               <div key={i} className="h-32 bg-gray-200 rounded-xl"></div>
             ))}
           </div>
@@ -123,7 +125,7 @@ const Dashboard = () => {
         {/* Dashboard Content */}
         <main className="flex-1 overflow-y-auto p-6">
           {/* Statistics Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
             <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow" onClick={() => setLocation('/workers')}>
               <div className="flex items-center justify-between">
                 <div>
@@ -169,6 +171,32 @@ const Dashboard = () => {
                   <p className="text-sm text-gray-600 font-medium">Expiring Soon</p>
                   <p className="text-3xl font-bold text-gray-900">{stats?.expiringSoon || 0}</p>
                   <p className="text-sm text-destructive font-medium">Requires attention</p>
+                </div>
+                <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                  <AlertTriangle className="text-destructive text-xl" />
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600 font-medium">Permit Expire Soon</p>
+                  <p className="text-3xl font-bold text-gray-900">{stats?.permitExpiringSoon || 0}</p>
+                  <p className="text-sm text-amber-600 font-medium">Within 2 months</p>
+                </div>
+                <div className="w-12 h-12 bg-amber-100 rounded-lg flex items-center justify-center">
+                  <AlertTriangle className="text-amber-600 text-xl" />
+                </div>
+              </div>
+            </Card>
+
+            <Card className="p-6 cursor-pointer hover:shadow-lg transition-shadow">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-gray-600 font-medium">Expired Permit</p>
+                  <p className="text-3xl font-bold text-gray-900">{stats?.permitExpired || 0}</p>
+                  <p className="text-sm text-destructive font-medium">Urgent action needed</p>
                 </div>
                 <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                   <AlertTriangle className="text-destructive text-xl" />

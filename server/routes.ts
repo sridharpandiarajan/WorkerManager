@@ -659,11 +659,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const certifications = await storage.getAllCertifications();
       const expiring = await storage.getExpiringCertifications(30);
 
+      // Calculate work permit expiry statistics (60 days for expiring soon)
+      const now = new Date();
+      const twoMonthsFromNow = new Date();
+      twoMonthsFromNow.setDate(now.getDate() + 60);
+      
+      const permitExpiringSoon = workers.filter(worker => 
+        worker.dateOfExpiry && 
+        new Date(worker.dateOfExpiry) > now && 
+        new Date(worker.dateOfExpiry) <= twoMonthsFromNow
+      ).length;
+      
+      const permitExpired = workers.filter(worker => 
+        worker.dateOfExpiry && 
+        new Date(worker.dateOfExpiry) <= now
+      ).length;
+
       const stats = {
         totalWorkers: workers.length,
         activeCourses: courses.length,
         totalCertifications: certifications.length,
         expiringSoon: expiring.length,
+        permitExpiringSoon,
+        permitExpired,
       };
 
       res.json(stats);
