@@ -441,7 +441,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Excel export route
+  // CSV export route (virus-safe alternative)
+  app.get("/api/export/workers-csv", async (req, res) => {
+    try {
+      const workers = await storage.getWorkersWithCertifications();
+      
+      // Create CSV headers
+      const headers = [
+        'Row',
+        'Entity',
+        'S/N',
+        'Workers ID',
+        'Name of Workers',
+        'Designation',
+        'Contact No.',
+        'Nationality',
+        'WP No.',
+        'NRIC / Fin No',
+        'Date of Expiry',
+        'Date of Birth',
+        'Total Certifications',
+        'Active Certifications',
+        'Expiring Certifications',
+        'Expired Certifications'
+      ];
+      
+      // Create CSV data
+      const csvData = workers.map((worker, index) => [
+        index + 1,
+        worker.entity || '',
+        worker.serialNumber || '',
+        worker.workersId,
+        worker.nameOfWorkers,
+        worker.designation || '',
+        worker.contactNo || '',
+        worker.nationality || '',
+        worker.wpNo || '',
+        worker.nricFinNo || '',
+        worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toLocaleDateString('en-GB') : '',
+        worker.dateOfBirth ? new Date(worker.dateOfBirth).toLocaleDateString('en-GB') : '',
+        worker.certifications.length,
+        worker.certifications.filter(c => c.status === 'active').length,
+        worker.certifications.filter(c => c.status === 'expiring_soon').length,
+        worker.certifications.filter(c => c.status === 'expired').length
+      ]);
+      
+      // Convert to CSV format
+      const csvContent = [
+        headers.join(','),
+        ...csvData.map(row => row.map(cell => `"${cell}"`).join(','))
+      ].join('\n');
+      
+      // Generate filename
+      const now = new Date();
+      const dateStr = now.toISOString().split('T')[0].replace(/-/g, '');
+      const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '');
+      const filename = `WorkerData_${dateStr}_${timeStr}.csv`;
+      
+      // Set CSV headers
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Cache-Control', 'no-cache');
+      
+      res.send(csvContent);
+    } catch (error) {
+      console.error('CSV Export error:', error);
+      res.status(500).json({ message: "Failed to export CSV data" });
+    }
+  });
+
+  // Excel export route  
   app.get("/api/export/workers", async (req, res) => {
     try {
       const workers = await storage.getWorkersWithCertifications();

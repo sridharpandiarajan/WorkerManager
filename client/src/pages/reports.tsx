@@ -59,14 +59,41 @@ const Reports = () => {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
         toast({
-          title: "Export successful",
-          description: "Workers report has been downloaded.",
+          title: "Excel export completed",
+          description: "Workers Excel report has been downloaded.",
         });
       }
     } catch (error) {
       toast({
         title: "Export failed",
-        description: "Failed to export workers report.",
+        description: "Failed to export Excel report.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleExportCSV = async () => {
+    try {
+      const response = await fetch('/api/export/workers-csv');
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'workers-report.csv';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        toast({
+          title: "CSV export completed",
+          description: "Workers CSV report has been downloaded (virus-safe format).",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "CSV export failed",
+        description: "Failed to export CSV report.",
         variant: "destructive",
       });
     }
@@ -95,10 +122,16 @@ const Reports = () => {
             <h2 className="text-2xl font-bold text-gray-900">Reports</h2>
             <p className="text-sm text-gray-600">Generate and export various reports</p>
           </div>
-          <Button onClick={handleExportWorkers} className="bg-primary hover:bg-blue-700">
-            <Download className="mr-2 h-4 w-4" />
-            Quick Export
-          </Button>
+          <div className="flex items-center space-x-2">
+            <Button onClick={handleExportWorkers} className="bg-primary hover:bg-blue-700">
+              <Download className="mr-2 h-4 w-4" />
+              Excel Export
+            </Button>
+            <Button onClick={handleExportCSV} variant="outline">
+              <Download className="mr-2 h-4 w-4" />
+              CSV Export
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -171,16 +204,29 @@ const Reports = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Button 
-                  onClick={handleExportWorkers}
-                  className="w-full justify-between bg-primary hover:bg-blue-700"
-                >
-                  <span className="flex items-center">
-                    <Users className="mr-3 h-4 w-4" />
-                    Workers Data Report
-                  </span>
-                  <Download className="h-4 w-4" />
-                </Button>
+                <div className="space-y-2">
+                  <Button 
+                    onClick={handleExportWorkers}
+                    className="w-full justify-between bg-primary hover:bg-blue-700"
+                  >
+                    <span className="flex items-center">
+                      <Users className="mr-3 h-4 w-4" />
+                      Workers Excel Report
+                    </span>
+                    <Download className="h-4 w-4" />
+                  </Button>
+                  <Button 
+                    onClick={handleExportCSV}
+                    variant="outline"
+                    className="w-full justify-between"
+                  >
+                    <span className="flex items-center">
+                      <Users className="mr-3 h-4 w-4" />
+                      Workers CSV Report (Safe)
+                    </span>
+                    <Download className="h-4 w-4" />
+                  </Button>
+                </div>
                 
                 <Button 
                   onClick={handleExportCertifications}
