@@ -57,25 +57,20 @@ export class MemStorage implements IStorage {
 
   private async initializeSampleData() {
     const courseNames = [
-      "HVAC", "Scaffolding", "Fall Arrest", "First Aid", "CPR/AED", "Confined Space", "Ladder Safety", 
-      "Electrical Safety", "Lockout/Tagout", "Hot Work", "Chemical Safety", "Welding Safety", 
-      "Crane Operation", "Forklift Operation", "Excavation Safety", "Personal Protective Equipment", 
-      "Hazard Communication", "Machine Guarding", "Respiratory Protection", "Hearing Conservation", 
-      "Ergonomics", "Bloodborne Pathogens", "Fire Safety", "Emergency Action Plan", "Material Handling", 
-      "Hand and Power Tools", "Rigging and Lifting", "Asbestos Awareness", "Lead Safety", 
-      "Silica Awareness", "Working at Height", "Site Safety Orientation", "Competent Person", 
-      "Safety Leadership", "Accident Investigation", "Job Safety Analysis", "Permit Required Confined Space", 
-      "Aerial Lift", "Powder Actuated Tools", "Trenching and Excavation", "Steel Erection", 
-      "Concrete and Masonry", "Demolition Safety", "Stairways and Ladders", "Motor Vehicle Safety", 
-      "Workplace Violence Prevention", "Drug and Alcohol Awareness", "Environmental Awareness", 
-      "Spill Prevention", "Waste Management", "Storm Water Management", "Quality Control", 
-      "Blueprint Reading", "OSHA 10-Hour Construction", "OSHA 30-Hour Construction", 
-      "OSHA 10-Hour General Industry", "OSHA 30-Hour General Industry", "Supervisor Safety Training", 
-      "New Employee Orientation", "Toolbox Talks", "Safety Meeting Training", "Incident Reporting", 
-      "Near Miss Reporting", "Safety Committee Training", "Return to Work", "Workers Compensation", 
-      "Right to Know", "Defensive Driving", "Equipment Inspection", "Pre-Task Planning", 
-      "Risk Assessment", "Safety Culture", "Behavioral Based Safety", "Stop Work Authority", 
-      "Emergency Response", "Evacuation Procedures", "Fire Extinguisher Training", "Security Awareness"
+      "Contents", "MSDU1", "CSPty1", "H&F", "CSO", "SHOOCS", "Fire drill", "Higher", "SPERA", "Safety", 
+      "Scaffold", "Asbestos", "Lifting", "Orientated", "Competent", "Appointed", "Self", "Qualified", 
+      "Scaffold", "H&S", "Eye", "Construction", "Fire", "Rigger", "Operations", "Pressure", "Confined", 
+      "Manual", "Blaster", "Forklift", "Vehicle", "Crane", "Fall", "Excavator", "Machinery", "High", 
+      "Risk", "Work", "Permit", "SSOW", "SSO", "SSS", "OSHA", "Safety Officer", "Safety Supervisor", 
+      "First Aid", "CPR", "AED", "Medical", "Emergency", "Response", "Rescue", "Height", "Working", 
+      "Hot Work", "Cold Work", "Entry", "Space", "Gas", "Testing", "Monitor", "Detector", "Equipment", 
+      "Tools", "Personal", "Protective", "PPE", "Harness", "Helmet", "Gloves", "Boots", "Safety Shoes", 
+      "Glasses", "Goggles", "Mask", "Respirator", "Hearing", "Protection", "Earplugs", "Environmental", 
+      "Waste", "Chemical", "Hazardous", "Material", "MSDS", "SDS", "Training", "Orientation", 
+      "Induction", "Briefing", "Toolbox", "Talk", "Meeting", "Discussion", "Report", "Investigation", 
+      "Incident", "Accident", "Near Miss", "Hazard", "Risk Assessment", "JSA", "JHA", "HIRA", 
+      "Permit to Work", "Work Permit", "Isolation", "LOTO", "Lockout", "Tagout", "Energy", "Control", 
+      "Electrical", "Mechanical", "Hydraulic", "Pneumatic", "Thermal", "Gravitational", "Stored"
     ];
 
     for (const courseName of courseNames) {
