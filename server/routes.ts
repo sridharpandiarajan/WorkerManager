@@ -180,26 +180,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const worksheet = workbook.Sheets[sheetName];
       const data = XLSX.utils.sheet_to_json(worksheet);
 
+      console.log(`Found ${data.length} rows in Excel file`);
+      if (data.length > 0) {
+        console.log('Available columns:', Object.keys(data[0] as any));
+      }
+
       const workers = [];
-      for (const row of data as any[]) {
+      const issues = [];
+      
+      for (let index = 0; index < data.length; index++) {
+        const row = data[index] as any;
         const worker = {
-          entity: row['Entity'] || '',
-          serialNumber: row['S/N'] || row['Serial Number'] || '',
-          workersId: row['Workers ID'] || row['workersId'] || '',
-          nameOfWorkers: row['Name of Workers'] || row['Name'] || '',
-          designation: row['Designation'] || '',
-          contactNo: row['Contact No.'] || row['Contact No'] || '',
-          nationality: row['Nationality'] || '',
-          wpNo: row['WP No.'] || row['WP No'] || '',
-          nricFinNo: row['NRIC / Fin No'] || row['NRIC/Fin No'] || '',
-          dateOfExpiry: row['Date of Expiry'] || null,
-          dateOfBirth: row['Date of Birth'] || null,
+          entity: row['Entity'] || row['entity'] || '',
+          serialNumber: row['S/N'] || row['Serial Number'] || row['serialNumber'] || '',
+          workersId: row['Workers ID'] || row['workersId'] || row['Worker ID'] || row['workerID'] || '',
+          nameOfWorkers: row['Name of Workers'] || row['Name'] || row['nameOfWorkers'] || row['Worker Name'] || '',
+          designation: row['Designation'] || row['designation'] || '',
+          contactNo: row['Contact No.'] || row['Contact No'] || row['contactNo'] || row['Contact'] || '',
+          nationality: row['Nationality'] || row['nationality'] || '',
+          wpNo: row['WP No.'] || row['WP No'] || row['wpNo'] || '',
+          nricFinNo: row['NRIC / Fin No'] || row['NRIC/Fin No'] || row['nricFinNo'] || row['NRIC'] || '',
+          dateOfExpiry: row['Date of Expiry'] || row['dateOfExpiry'] || row['Expiry Date'] || null,
+          dateOfBirth: row['Date of Birth'] || row['dateOfBirth'] || row['DOB'] || null,
           isActive: true,
         };
 
-        if (worker.workersId && worker.nameOfWorkers) {
+        // Check if required fields are present
+        if (!worker.workersId || !worker.nameOfWorkers) {
+          issues.push(`Row ${index + 2}: Missing required fields - Workers ID: '${worker.workersId}', Name: '${worker.nameOfWorkers}'`);
+        } else {
           workers.push(worker);
         }
+      }
+      
+      // Log issues for debugging
+      if (issues.length > 0) {
+        console.log('Import issues found:', issues);
+      }
+      
+      if (workers.length === 0) {
+        return res.status(400).json({ 
+          message: "No valid workers found in Excel file",
+          details: {
+            totalRows: data.length,
+            availableColumns: data.length > 0 ? Object.keys(data[0] as any) : [],
+            issues: issues.slice(0, 5), // Show first 5 issues
+            requiredColumns: ['Workers ID', 'Name of Workers'],
+            acceptedVariations: {
+              'Workers ID': ['Workers ID', 'workersId', 'Worker ID', 'workerID'],
+              'Name of Workers': ['Name of Workers', 'Name', 'nameOfWorkers', 'Worker Name']
+            }
+          }
+        });
       }
       
       // Convert date strings to Date objects for each worker
@@ -212,11 +244,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const createdWorkers = await storage.createWorkersInBulk(processedWorkers);
       res.json({ 
         message: `Successfully imported ${createdWorkers.length} workers`,
-        workers: createdWorkers 
+        workers: createdWorkers,
+        skipped: issues.length
       });
     } catch (error) {
       console.error('Import error:', error);
-      res.status(500).json({ message: "Failed to import Excel file" });
+      res.status(500).json({ message: "Failed to import Excel file", error: (error as Error).message });
     }
   });
 
