@@ -657,13 +657,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const workers = await storage.getAllWorkers();
       const courses = await storage.getAllCourses();
       const certifications = await storage.getAllCertifications();
-      const expiring = await storage.getExpiringCertifications(30);
 
-      // Calculate work permit expiry statistics (60 days for expiring soon)
+      // Calculate certification expiry statistics
       const now = new Date();
       const twoMonthsFromNow = new Date();
       twoMonthsFromNow.setDate(now.getDate() + 60);
       
+      // Properly categorize certifications by expiry status
+      let expiringSoonCount = 0;
+      let expiredCount = 0;
+      
+      certifications.forEach(cert => {
+        if (cert.expiryDate) {
+          const expiryDate = new Date(cert.expiryDate);
+          const daysUntilExpiry = Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+          
+          if (daysUntilExpiry < 0) {
+            expiredCount++;
+          } else if (daysUntilExpiry <= 60) {
+            expiringSoonCount++;
+          }
+        }
+      });
+      
+      // Calculate work permit expiry statistics (60 days for expiring soon)
       const permitExpiringSoon = workers.filter(worker => 
         worker.dateOfExpiry && 
         new Date(worker.dateOfExpiry) > now && 
@@ -679,7 +696,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         totalWorkers: workers.length,
         activeCourses: courses.length,
         totalCertifications: certifications.length,
-        expiringSoon: expiring.length,
+        expiringSoon: expiringSoonCount,
+        expired: expiredCount,
         permitExpiringSoon,
         permitExpired,
       };
