@@ -327,7 +327,27 @@ export class DatabaseStorage implements IStorage {
 
     for (const worker of allWorkers) {
       const workerCertifications = await this.getCertificationsByWorker(worker.id);
-      result.push({ ...worker, certifications: workerCertifications });
+      // Update certification statuses based on expiry dates
+      const updatedCertifications = workerCertifications.map(cert => {
+        if (!cert.expiryDate) {
+          return { ...cert, status: 'active' };
+        }
+        
+        const now = new Date();
+        const expiryDate = new Date(cert.expiryDate);
+        const daysUntilExpiry = Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        
+        let status = 'active';
+        if (daysUntilExpiry < 0) {
+          status = 'expired';
+        } else if (daysUntilExpiry <= 30) {
+          status = 'expiring_soon';
+        }
+        
+        return { ...cert, status };
+      });
+      
+      result.push({ ...worker, certifications: updatedCertifications });
     }
 
     return result;
@@ -418,7 +438,26 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllCertifications(): Promise<Certification[]> {
-    return await db.select().from(certifications);
+    const certs = await db.select().from(certifications);
+    // Update status based on expiry dates
+    return certs.map(cert => {
+      if (!cert.expiryDate) {
+        return { ...cert, status: 'active' };
+      }
+      
+      const now = new Date();
+      const expiryDate = new Date(cert.expiryDate);
+      const daysUntilExpiry = Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+      
+      let status = 'active';
+      if (daysUntilExpiry < 0) {
+        status = 'expired';
+      } else if (daysUntilExpiry <= 30) {
+        status = 'expiring_soon';
+      }
+      
+      return { ...cert, status };
+    });
   }
 
   async getCertificationsByWorker(workerId: string): Promise<(Certification & { course: Course })[]> {
