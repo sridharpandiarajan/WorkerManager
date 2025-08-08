@@ -232,11 +232,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 // Special handling for BCSSC/CSC
                 if (courseColumn === 'BCSSC/CSC') {
                   const cellValue = row[courseColumn].toString().toUpperCase();
-                  if (cellValue.includes('BCSS') || cellValue.includes('CSE')) {
+                  if (cellValue.includes('BCSSC') || cellValue.includes('CSC')) {
                     // Valid certification but no expiry date
                     expiryDate = null;
                   } else {
-                    // Skip if it doesn't contain BCSS or CSE
+                    // Skip if it doesn't contain BCSSC or CSC
                     continue;
                   }
                 } else {
