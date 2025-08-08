@@ -3,10 +3,15 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Edit, Plus, FileText, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
-import type { WorkerWithCertifications } from "@shared/schema";
+import type { WorkerWithCertifications, Course } from "@shared/schema";
 
 interface WorkerModalProps {
   worker: WorkerWithCertifications;
@@ -18,6 +23,98 @@ interface WorkerModalProps {
 
 const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification }: WorkerModalProps) => {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [showAddCertForm, setShowAddCertForm] = useState(false);
+  const [editFormData, setEditFormData] = useState({
+    nameOfWorkers: worker.nameOfWorkers,
+    designation: worker.designation || '',
+    contactNo: worker.contactNo || '',
+    nationality: worker.nationality || '',
+    wpNo: worker.wpNo || '',
+    nricFinNo: worker.nricFinNo || '',
+    dateOfExpiry: worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toISOString().split('T')[0] : '',
+    dateOfBirth: worker.dateOfBirth ? new Date(worker.dateOfBirth).toISOString().split('T')[0] : ''
+  });
+  const [certFormData, setCertFormData] = useState({
+    courseId: '',
+    certificateNumber: '',
+    expiryDate: ''
+  });
+
+  const { data: courses = [] } = useQuery<Course[]>({
+    queryKey: ['/api/courses'],
+  });
+
+  const updateWorkerMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch(`/api/workers/${worker.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to update worker');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Worker details updated successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/workers'] });
+      setShowEditForm(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update worker details",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const addCertificationMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await fetch('/api/certifications', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...data,
+          workerId: worker.id,
+          issuedDate: new Date(),
+          status: 'active'
+        }),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to add certification');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Success",
+        description: "Certification added successfully",
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/workers'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/certifications'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      setShowAddCertForm(false);
+      setCertFormData({ courseId: '', certificateNumber: '', expiryDate: '' });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add certification",
+        variant: "destructive",
+      });
+    },
+  });
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'active':
@@ -36,27 +133,55 @@ const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification
   };
 
   const handleEditDetails = () => {
-    if (onEditWorker) {
-      onEditWorker(worker);
-      onClose();
-    } else {
+    setShowEditForm(true);
+  };
+
+  const handleUpdateWorker = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!editFormData.nameOfWorkers) {
       toast({
-        title: "Feature Coming Soon",
-        description: "Worker editing functionality will be available soon.",
+        title: "Validation Error",
+        description: "Worker name is required",
+        variant: "destructive",
       });
+      return;
     }
+
+    const updateData = {
+      ...editFormData,
+      dateOfExpiry: editFormData.dateOfExpiry || null,
+      dateOfBirth: editFormData.dateOfBirth || null,
+    };
+
+    updateWorkerMutation.mutate(updateData);
   };
 
   const handleAddCertification = () => {
-    if (onAddCertification) {
-      onAddCertification(worker.id);
-      onClose();
-    } else {
+    setShowAddCertForm(true);
+  };
+
+  const handleAddCert = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!certFormData.courseId || !certFormData.certificateNumber) {
       toast({
-        title: "Feature Coming Soon",
-        description: "Add certification functionality will be available soon.",
+        title: "Validation Error",
+        description: "Course and Certificate Number are required",
+        variant: "destructive",
       });
+      return;
     }
+
+    const course = courses.find(c => c.id === certFormData.courseId);
+    const certData = {
+      courseId: certFormData.courseId,
+      name: course?.name || '',
+      certificateNumber: certFormData.certificateNumber,
+      expiryDate: certFormData.expiryDate ? new Date(certFormData.expiryDate) : null,
+    };
+
+    addCertificationMutation.mutate(certData);
   };
 
   const handleGenerateReport = () => {
@@ -320,6 +445,155 @@ const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification
           </div>
         </div>
       </DialogContent>
+
+      {/* Edit Worker Form */}
+      <Dialog open={showEditForm} onOpenChange={setShowEditForm}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Worker Details</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleUpdateWorker} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="editName">Name *</Label>
+                <Input
+                  id="editName"
+                  value={editFormData.nameOfWorkers}
+                  onChange={(e) => setEditFormData({...editFormData, nameOfWorkers: e.target.value})}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="editDesignation">Designation</Label>
+                <Input
+                  id="editDesignation"
+                  value={editFormData.designation}
+                  onChange={(e) => setEditFormData({...editFormData, designation: e.target.value})}
+                />
+              </div>
+              <div>
+                <Label htmlFor="editContact">Contact No.</Label>
+                <Input
+                  id="editContact"
+                  value={editFormData.contactNo}
+                  onChange={(e) => setEditFormData({...editFormData, contactNo: e.target.value})}
+                />
+              </div>
+              <div>
+                <Label htmlFor="editNationality">Nationality</Label>
+                <Input
+                  id="editNationality"
+                  value={editFormData.nationality}
+                  onChange={(e) => setEditFormData({...editFormData, nationality: e.target.value})}
+                />
+              </div>
+              <div>
+                <Label htmlFor="editWpNo">WP No.</Label>
+                <Input
+                  id="editWpNo"
+                  value={editFormData.wpNo}
+                  onChange={(e) => setEditFormData({...editFormData, wpNo: e.target.value})}
+                />
+              </div>
+              <div>
+                <Label htmlFor="editNricFin">NRIC/FIN No.</Label>
+                <Input
+                  id="editNricFin"
+                  value={editFormData.nricFinNo}
+                  onChange={(e) => setEditFormData({...editFormData, nricFinNo: e.target.value})}
+                />
+              </div>
+              <div>
+                <Label htmlFor="editExpiry">Date of Expiry</Label>
+                <Input
+                  id="editExpiry"
+                  type="date"
+                  value={editFormData.dateOfExpiry}
+                  onChange={(e) => setEditFormData({...editFormData, dateOfExpiry: e.target.value})}
+                />
+              </div>
+              <div>
+                <Label htmlFor="editBirth">Date of Birth</Label>
+                <Input
+                  id="editBirth"
+                  type="date"
+                  value={editFormData.dateOfBirth}
+                  onChange={(e) => setEditFormData({...editFormData, dateOfBirth: e.target.value})}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end space-x-3">
+              <Button type="button" variant="outline" onClick={() => setShowEditForm(false)}>
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={updateWorkerMutation.isPending}
+                className="bg-primary hover:bg-blue-700"
+              >
+                {updateWorkerMutation.isPending ? "Updating..." : "Update Worker"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Certification Form */}
+      <Dialog open={showAddCertForm} onOpenChange={setShowAddCertForm}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Add Certification for {worker.nameOfWorkers}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleAddCert} className="space-y-4">
+            <div>
+              <Label htmlFor="courseSelect">Course *</Label>
+              <Select onValueChange={(value) => setCertFormData({...certFormData, courseId: value})}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a course" />
+                </SelectTrigger>
+                <SelectContent>
+                  {courses.map((course) => (
+                    <SelectItem key={course.id} value={course.id}>
+                      {course.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="certNumber">Certificate Number *</Label>
+              <Input
+                id="certNumber"
+                value={certFormData.certificateNumber}
+                onChange={(e) => setCertFormData({...certFormData, certificateNumber: e.target.value})}
+                placeholder="Enter certificate number"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="certExpiry">Certificate Expiry Date</Label>
+              <Input
+                id="certExpiry"
+                type="date"
+                value={certFormData.expiryDate}
+                onChange={(e) => setCertFormData({...certFormData, expiryDate: e.target.value})}
+              />
+            </div>
+            <div className="flex justify-end space-x-3">
+              <Button type="button" variant="outline" onClick={() => setShowAddCertForm(false)}>
+                Cancel
+              </Button>
+              <Button 
+                type="submit" 
+                disabled={addCertificationMutation.isPending}
+                className="bg-secondary hover:bg-green-700"
+              >
+                {addCertificationMutation.isPending ? "Adding..." : "Add Certification"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   );
 };
