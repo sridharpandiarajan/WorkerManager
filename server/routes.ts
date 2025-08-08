@@ -46,7 +46,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/workers", async (req, res) => {
     try {
       const { worker: workerData, certifications = [] } = req.body;
-      const validatedWorkerData = insertWorkerSchema.parse(workerData);
+      
+      // Convert date strings to Date objects
+      const processedWorkerData = {
+        ...workerData,
+        dateOfExpiry: workerData.dateOfExpiry ? new Date(workerData.dateOfExpiry) : null,
+        dateOfBirth: workerData.dateOfBirth ? new Date(workerData.dateOfBirth) : null,
+      };
+      
+      const validatedWorkerData = insertWorkerSchema.parse(processedWorkerData);
       const worker = await storage.createWorker(validatedWorkerData);
       
       // Create certifications for the worker

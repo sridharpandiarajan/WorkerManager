@@ -88,8 +88,8 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
     const submitData = {
       worker: {
         ...formData,
-        dateOfExpiry: formData.dateOfExpiry ? new Date(formData.dateOfExpiry) : null,
-        dateOfBirth: formData.dateOfBirth ? new Date(formData.dateOfBirth) : null,
+        dateOfExpiry: formData.dateOfExpiry || null,
+        dateOfBirth: formData.dateOfBirth || null,
       },
       certifications: selectedCourses.map(course => ({
         courseId: course.courseId,
