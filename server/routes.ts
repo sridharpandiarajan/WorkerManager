@@ -7,6 +7,33 @@ import * as XLSX from "xlsx";
 
 const upload = multer({ storage: multer.memoryStorage() });
 
+// Helper function to parse DD/MM/YYYY or DD.MM.YYYY dates
+const parseEuropeanDate = (dateStr: string): Date | null => {
+  if (!dateStr || dateStr.trim() === '' || dateStr.toLowerCase().includes('life time') || dateStr.toLowerCase() === 'lifetime') {
+    return null;
+  }
+  
+  // Handle DD/MM/YYYY or DD.MM.YYYY format
+  const cleanStr = dateStr.trim();
+  const match = cleanStr.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);
+  
+  if (match) {
+    const day = parseInt(match[1], 10);
+    const month = parseInt(match[2], 10) - 1; // JavaScript months are 0-based
+    const year = parseInt(match[3], 10);
+    
+    const date = new Date(year, month, day);
+    // Validate the date
+    if (date.getDate() === day && date.getMonth() === month && date.getFullYear() === year) {
+      return date;
+    }
+  }
+  
+  // Fallback to standard Date parsing
+  const fallbackDate = new Date(cleanStr);
+  return isNaN(fallbackDate.getTime()) ? null : fallbackDate;
+};
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Workers routes
   app.get("/api/workers", async (req, res) => {
@@ -232,7 +259,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   certifications.push({
                     courseId: bcsscCourse.id,
                     courseName: bcsscCourse.name,
-                    expiryDate: null, // No expiry date for BCSSC/CSC
+                    expiryDate: null, // BCSSC/CSC has no expiry
                     status: 'active'
                   });
                 }
@@ -242,16 +269,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               else if (columnName === 'SPIC' && cellValue !== '' && typeof cellValue === 'string') {
                 const spicCourse = courseMap.get('spic');
                 if (spicCourse) {
-                  let expiryDate = null;
-                  // Only set expiry date if it looks like a valid date
-                  if (!isNaN(Date.parse(cellValue as string))) {
-                    expiryDate = cellValue as string;
-                  }
+                  const parsedDate = parseEuropeanDate(cellValue as string);
                   
                   certifications.push({
                     courseId: spicCourse.id,
                     courseName: spicCourse.name,
-                    expiryDate: expiryDate,
+                    expiryDate: parsedDate ? parsedDate.toISOString() : null,
                     status: 'active'
                   });
                 }
@@ -264,16 +287,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 if (courseColumns.includes(columnName)) {
                   const course = courseMap.get(columnName.toLowerCase());
                   if (course) {
-                    let expiryDate = null;
-                    // Only set expiry date if it looks like a valid date
-                    if (!isNaN(Date.parse(cellValue as string))) {
-                      expiryDate = cellValue as string;
-                    }
+                    const parsedDate = parseEuropeanDate(cellValue as string);
                     
                     certifications.push({
                       courseId: course.id,
                       courseName: course.name,
-                      expiryDate: expiryDate,
+                      expiryDate: parsedDate ? parsedDate.toISOString() : null,
                       status: 'active'
                     });
                   }
@@ -316,19 +335,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         let dateOfExpiry = null;
         let dateOfBirth = null;
         
-        // Safe date parsing
+        // Safe date parsing using European format
         if (worker.dateOfExpiry) {
-          const expiryDate = new Date(worker.dateOfExpiry);
-          if (!isNaN(expiryDate.getTime())) {
-            dateOfExpiry = expiryDate;
-          }
+          dateOfExpiry = parseEuropeanDate(worker.dateOfExpiry.toString());
         }
         
         if (worker.dateOfBirth) {
-          const birthDate = new Date(worker.dateOfBirth);
-          if (!isNaN(birthDate.getTime())) {
-            dateOfBirth = birthDate;
-          }
+          dateOfBirth = parseEuropeanDate(worker.dateOfBirth.toString());
         }
         
         return {
@@ -374,13 +387,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 const existingCerts = await storage.getCertificationsByWorker(worker.id);
                 const existingCert = existingCerts.find(c => c.courseId === cert.courseId);
                 
-                // Safe date parsing
+                // Parse expiry date using European format
                 let expiryDate = null;
-                if (cert.expiryDate) {
-                  const parsedDate = new Date(cert.expiryDate);
-                  if (!isNaN(parsedDate.getTime())) {
-                    expiryDate = parsedDate;
-                  }
+                if (cert.expiryDate && cert.expiryDate !== 'null') {
+                  expiryDate = parseEuropeanDate(cert.expiryDate);
                 }
                 
                 const certData = {
@@ -394,13 +404,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 };
                 
                 if (existingCert) {
-                  // Update existing certification with safe date parsing
+                  // Update existing certification with European date parsing
                   let updateExpiryDate = null;
-                  if (cert.expiryDate) {
-                    const parsedDate = new Date(cert.expiryDate);
-                    if (!isNaN(parsedDate.getTime())) {
-                      updateExpiryDate = parsedDate;
-                    }
+                  if (cert.expiryDate && cert.expiryDate !== 'null') {
+                    updateExpiryDate = parseEuropeanDate(cert.expiryDate);
                   }
                   
                   await storage.updateCertification(existingCert.id, {
