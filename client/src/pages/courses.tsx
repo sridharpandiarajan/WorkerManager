@@ -1,14 +1,39 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Clock, Users } from "lucide-react";
-import type { Course } from "@shared/schema";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Plus, Clock, Users, List } from "lucide-react";
+import type { Course, WorkerWithCertifications } from "@shared/schema";
 
 const Courses = () => {
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [showWorkersModal, setShowWorkersModal] = useState(false);
+
   const { data: courses = [], isLoading } = useQuery<Course[]>({
     queryKey: ['/api/courses'],
   });
+
+  const { data: workers = [] } = useQuery<WorkerWithCertifications[]>({
+    queryKey: ['/api/workers'],
+  });
+
+  const getWorkersForCourse = (courseId: string) => {
+    return workers.filter(worker => 
+      worker.certifications.some(cert => cert.courseId === courseId)
+    );
+  };
+
+  const getEnrolledCount = (courseId: string) => {
+    return getWorkersForCourse(courseId).length;
+  };
+
+  const handleListWorkers = (course: Course) => {
+    setSelectedCourse(course);
+    setShowWorkersModal(true);
+  };
 
   if (isLoading) {
     return (
@@ -68,16 +93,19 @@ const Courses = () => {
                   )}
                   <div className="flex items-center">
                     <Users className="mr-1 h-4 w-4" />
-                    0 enrolled
+                    {getEnrolledCount(course.id)} enrolled
                   </div>
                 </div>
 
                 <div className="flex space-x-2">
-                  <Button variant="outline" size="sm" className="flex-1">
-                    Edit
-                  </Button>
-                  <Button variant="outline" size="sm" className="flex-1">
-                    View Details
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1"
+                    onClick={() => handleListWorkers(course)}
+                  >
+                    <List className="mr-2 h-4 w-4" />
+                    List of Workers
                   </Button>
                 </div>
               </CardContent>
@@ -101,6 +129,64 @@ const Courses = () => {
           </Card>
         )}
       </main>
+
+      {/* Workers Modal */}
+      {selectedCourse && (
+        <Dialog open={showWorkersModal} onOpenChange={setShowWorkersModal}>
+          <DialogContent className="max-w-4xl">
+            <DialogHeader>
+              <DialogTitle>Workers with {selectedCourse.name} Certification</DialogTitle>
+            </DialogHeader>
+            <div className="mt-4">
+              {(() => {
+                const courseWorkers = getWorkersForCourse(selectedCourse.id);
+                return courseWorkers.length > 0 ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Worker ID</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Designation</TableHead>
+                        <TableHead>Certificate No.</TableHead>
+                        <TableHead>Expiry Date</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {courseWorkers.map((worker) => {
+                        const certification = worker.certifications.find(cert => cert.courseId === selectedCourse.id);
+                        return (
+                          <TableRow key={worker.id}>
+                            <TableCell>{worker.workersId}</TableCell>
+                            <TableCell>{worker.nameOfWorkers}</TableCell>
+                            <TableCell>{worker.designation || 'Not specified'}</TableCell>
+                            <TableCell>{certification?.certificateNumber || 'N/A'}</TableCell>
+                            <TableCell>
+                              {certification?.expiryDate 
+                                ? new Date(certification.expiryDate).toLocaleDateString() 
+                                : 'No expiry'
+                              }
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={certification?.status === 'active' ? 'default' : 'secondary'}>
+                                {certification?.status || 'Unknown'}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-gray-500">No workers have this certification yet.</p>
+                  </div>
+                );
+              })()}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
