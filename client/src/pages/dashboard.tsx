@@ -20,13 +20,13 @@ import {
 } from "lucide-react";
 import type { WorkerWithCertifications } from "@shared/schema";
 import WorkerModal from "@/components/worker-modal";
-import ExcelImport from "@/components/excel-import";
+import WorkerForm from "@/components/worker-form";
 
 const Dashboard = () => {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorker, setSelectedWorker] = useState<WorkerWithCertifications | null>(null);
-  const [showImport, setShowImport] = useState(false);
+  const [showWorkerForm, setShowWorkerForm] = useState(false);
 
   const { data: stats, isLoading: statsLoading } = useQuery<{
     totalWorkers: number;
@@ -110,7 +110,7 @@ const Dashboard = () => {
                 />
                 <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               </div>
-              <Button onClick={() => setShowImport(true)} className="bg-primary hover:bg-blue-700">
+              <Button onClick={() => setShowWorkerForm(true)} className="bg-primary hover:bg-blue-700">
                 <Plus className="mr-2 h-4 w-4" />
                 Add Worker
               </Button>
@@ -198,13 +198,13 @@ const Dashboard = () => {
                       >
                         <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
                           <span className="text-sm font-medium text-gray-700">
-                            {worker.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                            {worker.nameOfWorkers.split(' ').map(n => n[0]).join('').substring(0, 2)}
                           </span>
                         </div>
                         <div className="flex-1">
-                          <p className="font-medium text-gray-900">{worker.name}</p>
+                          <p className="font-medium text-gray-900">{worker.nameOfWorkers}</p>
                           <p className="text-sm text-gray-500">
-                            {worker.position} • ID: {worker.employeeId}
+                            {worker.designation} • ID: {worker.workersId}
                           </p>
                         </div>
                         <div className="text-right">
@@ -230,7 +230,7 @@ const Dashboard = () => {
                 <div className="space-y-3">
                   <Button 
                     className="w-full justify-between bg-primary hover:bg-blue-700"
-                    onClick={() => setShowImport(true)}
+                    onClick={() => setShowWorkerForm(true)}
                   >
                     <span className="flex items-center">
                       <Upload className="mr-3 h-4 w-4" />
@@ -271,7 +271,7 @@ const Dashboard = () => {
                       <div className="w-2 h-2 bg-destructive rounded-full mt-2"></div>
                       <div className="flex-1">
                         <p className="text-sm font-medium text-gray-900">
-                          {cert.worker.name}'s {cert.name} expires soon
+                          {cert.worker.nameOfWorkers}'s {cert.name} expires soon
                         </p>
                         <p className="text-xs text-gray-600">
                           {cert.expiryDate ? new Date(cert.expiryDate).toLocaleDateString() : 'No expiry date'}
@@ -301,7 +301,7 @@ const Dashboard = () => {
               {/* Excel Import */}
               <div 
                 className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer"
-                onClick={() => setShowImport(true)}
+                onClick={() => setShowWorkerForm(true)}
               >
                 <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
                   <FileText className="text-primary text-xl" />
@@ -359,9 +359,9 @@ const Dashboard = () => {
         />
       )}
 
-      <ExcelImport 
-        isOpen={showImport}
-        onClose={() => setShowImport(false)}
+      <WorkerForm 
+        isOpen={showWorkerForm}
+        onClose={() => setShowWorkerForm(false)}
       />
     </>
   );

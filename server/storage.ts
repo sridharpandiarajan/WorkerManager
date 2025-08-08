@@ -76,7 +76,7 @@ export class MemStorage implements IStorage {
 
   async getWorkerByEmployeeId(employeeId: string): Promise<Worker | undefined> {
     return Array.from(this.workers.values()).find(
-      (worker) => worker.employeeId === employeeId,
+      (worker) => worker.workersId === employeeId,
     );
   }
 
@@ -109,11 +109,15 @@ export class MemStorage implements IStorage {
     const worker: Worker = { 
       ...insertWorker, 
       id,
-      email: insertWorker.email || null,
-      phone: insertWorker.phone || null,
-      position: insertWorker.position || null,
-      department: insertWorker.department || null,
-      startDate: insertWorker.startDate || null,
+      entity: insertWorker.entity || null,
+      serialNumber: insertWorker.serialNumber || null,
+      designation: insertWorker.designation || null,
+      contactNo: insertWorker.contactNo || null,
+      nationality: insertWorker.nationality || null,
+      wpNo: insertWorker.wpNo || null,
+      nricFinNo: insertWorker.nricFinNo || null,
+      dateOfExpiry: insertWorker.dateOfExpiry || null,
+      dateOfBirth: insertWorker.dateOfBirth || null,
       isActive: insertWorker.isActive ?? true
     };
     this.workers.set(id, worker);
@@ -137,11 +141,12 @@ export class MemStorage implements IStorage {
     const lowerQuery = query.toLowerCase();
     return Array.from(this.workers.values()).filter(worker =>
       worker.isActive && (
-        worker.name.toLowerCase().includes(lowerQuery) ||
-        worker.employeeId.toLowerCase().includes(lowerQuery) ||
-        worker.email?.toLowerCase().includes(lowerQuery) ||
-        worker.position?.toLowerCase().includes(lowerQuery) ||
-        worker.department?.toLowerCase().includes(lowerQuery)
+        worker.nameOfWorkers.toLowerCase().includes(lowerQuery) ||
+        worker.workersId.toLowerCase().includes(lowerQuery) ||
+        worker.designation?.toLowerCase().includes(lowerQuery) ||
+        worker.contactNo?.toLowerCase().includes(lowerQuery) ||
+        worker.nationality?.toLowerCase().includes(lowerQuery) ||
+        worker.nricFinNo?.toLowerCase().includes(lowerQuery)
       )
     );
   }

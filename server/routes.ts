@@ -143,17 +143,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const workers = [];
       for (const row of data as any[]) {
         const worker = {
-          employeeId: row['Employee ID'] || row['employeeId'] || '',
-          name: row['Name'] || row['name'] || '',
-          email: row['Email'] || row['email'] || '',
-          phone: row['Phone'] || row['phone'] || '',
-          position: row['Position'] || row['position'] || '',
-          department: row['Department'] || row['department'] || '',
-          startDate: row['Start Date'] || row['startDate'] ? new Date(row['Start Date'] || row['startDate']) : null,
+          entity: row['Entity'] || '',
+          serialNumber: row['S/N'] || row['Serial Number'] || '',
+          workersId: row['Workers ID'] || row['workersId'] || '',
+          nameOfWorkers: row['Name of Workers'] || row['Name'] || '',
+          designation: row['Designation'] || '',
+          contactNo: row['Contact No.'] || row['Contact No'] || '',
+          nationality: row['Nationality'] || '',
+          wpNo: row['WP No.'] || row['WP No'] || '',
+          nricFinNo: row['NRIC / Fin No'] || row['NRIC/Fin No'] || '',
+          dateOfExpiry: row['Date of Expiry'] ? new Date(row['Date of Expiry']) : null,
+          dateOfBirth: row['Date of Birth'] ? new Date(row['Date of Birth']) : null,
           isActive: true,
         };
 
-        if (worker.employeeId && worker.name) {
+        if (worker.workersId && worker.nameOfWorkers) {
           workers.push(worker);
         }
       }
@@ -175,13 +179,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const workers = await storage.getWorkersWithCertifications();
       
       const exportData = workers.map(worker => ({
-        'Employee ID': worker.employeeId,
-        'Name': worker.name,
-        'Email': worker.email || '',
-        'Phone': worker.phone || '',
-        'Position': worker.position || '',
-        'Department': worker.department || '',
-        'Start Date': worker.startDate ? new Date(worker.startDate).toLocaleDateString() : '',
+        'Entity': worker.entity || '',
+        'S/N': worker.serialNumber || '',
+        'Workers ID': worker.workersId,
+        'Name of Workers': worker.nameOfWorkers,
+        'Designation': worker.designation || '',
+        'Contact No.': worker.contactNo || '',
+        'Nationality': worker.nationality || '',
+        'WP No.': worker.wpNo || '',
+        'NRIC / Fin No': worker.nricFinNo || '',
+        'Date of Expiry': worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toLocaleDateString() : '',
+        'Date of Birth': worker.dateOfBirth ? new Date(worker.dateOfBirth).toLocaleDateString() : '',
         'Certifications Count': worker.certifications.length,
         'Active Certifications': worker.certifications.filter(c => c.status === 'active').length,
       }));

@@ -15,20 +15,20 @@ import {
 import { Search, Plus, Filter, Download } from "lucide-react";
 import type { WorkerWithCertifications } from "@shared/schema";
 import WorkerModal from "@/components/worker-modal";
-import ExcelImport from "@/components/excel-import";
+import WorkerForm from "@/components/worker-form";
 import { useLocation } from "wouter";
 
 const Workers = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorker, setSelectedWorker] = useState<WorkerWithCertifications | null>(null);
-  const [showImport, setShowImport] = useState(false);
+  const [showWorkerForm, setShowWorkerForm] = useState(false);
   const [location, setLocation] = useLocation();
 
   // Check if import parameter is in URL
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('import') === 'true') {
-      setShowImport(true);
+      setShowWorkerForm(true);
       // Clean up URL
       setLocation('/workers');
     }
@@ -39,11 +39,12 @@ const Workers = () => {
   });
 
   const filteredWorkers = workers.filter((worker: WorkerWithCertifications) =>
-    worker.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    worker.employeeId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    worker.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    worker.position?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    worker.department?.toLowerCase().includes(searchQuery.toLowerCase())
+    worker.nameOfWorkers.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    worker.workersId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    worker.designation?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    worker.contactNo?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    worker.nationality?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    worker.nricFinNo?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const getStatusBadge = (certifications: any[]) => {
@@ -91,7 +92,7 @@ const Workers = () => {
                 <Filter className="mr-2 h-4 w-4" />
                 Filter
               </Button>
-              <Button onClick={() => setShowImport(true)} className="bg-primary hover:bg-blue-700">
+              <Button onClick={() => setShowWorkerForm(true)} className="bg-primary hover:bg-blue-700">
                 <Plus className="mr-2 h-4 w-4" />
                 Add Worker
               </Button>
@@ -115,12 +116,12 @@ const Workers = () => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Employee</TableHead>
-                    <TableHead>Position</TableHead>
-                    <TableHead>Department</TableHead>
-                    <TableHead>Contact</TableHead>
+                    <TableHead>Worker</TableHead>
+                    <TableHead>Designation</TableHead>
+                    <TableHead>Nationality</TableHead>
+                    <TableHead>Contact / WP No.</TableHead>
+                    <TableHead>NRIC/Fin</TableHead>
                     <TableHead>Certifications</TableHead>
-                    <TableHead>Status</TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -135,32 +136,32 @@ const Workers = () => {
                         <div className="flex items-center space-x-3">
                           <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
                             <span className="text-xs font-medium text-gray-700">
-                              {worker.name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                              {worker.nameOfWorkers.split(' ').map(n => n[0]).join('').substring(0, 2)}
                             </span>
                           </div>
                           <div>
-                            <p className="font-medium text-gray-900">{worker.name}</p>
-                            <p className="text-sm text-gray-500">ID: {worker.employeeId}</p>
+                            <p className="font-medium text-gray-900">{worker.nameOfWorkers}</p>
+                            <p className="text-sm text-gray-500">ID: {worker.workersId}</p>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="text-gray-900">{worker.position || 'Not specified'}</span>
+                        <span className="text-gray-900">{worker.designation || 'Not specified'}</span>
                       </TableCell>
                       <TableCell>
-                        <span className="text-gray-900">{worker.department || 'Not specified'}</span>
+                        <span className="text-gray-900">{worker.nationality || 'Not specified'}</span>
                       </TableCell>
                       <TableCell>
                         <div className="text-sm">
-                          <div className="text-gray-900">{worker.email || 'No email'}</div>
-                          <div className="text-gray-500">{worker.phone || 'No phone'}</div>
+                          <div className="text-gray-900">{worker.contactNo || 'No contact'}</div>
+                          <div className="text-gray-500">{worker.wpNo || 'No WP No.'}</div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <span className="font-medium">{worker.certifications.length}</span>
+                        <span className="text-gray-900 font-mono text-xs">{worker.nricFinNo || 'Not provided'}</span>
                       </TableCell>
                       <TableCell>
-                        {getStatusBadge(worker.certifications)}
+                        <span className="font-medium">{worker.certifications.length}</span>
                       </TableCell>
                       <TableCell>
                         <Button 
@@ -197,9 +198,9 @@ const Workers = () => {
         />
       )}
 
-      <ExcelImport 
-        isOpen={showImport}
-        onClose={() => setShowImport(false)}
+      <WorkerForm 
+        isOpen={showWorkerForm}
+        onClose={() => setShowWorkerForm(false)}
       />
     </>
   );

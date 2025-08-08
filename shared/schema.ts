@@ -5,13 +5,17 @@ import { z } from "zod";
 
 export const workers = pgTable("workers", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  employeeId: text("employee_id").notNull().unique(),
-  name: text("name").notNull(),
-  email: text("email"),
-  phone: text("phone"),
-  position: text("position"),
-  department: text("department"),
-  startDate: timestamp("start_date"),
+  entity: text("entity"),
+  serialNumber: text("serial_number"),
+  workersId: text("workers_id").notNull().unique(),
+  nameOfWorkers: text("name_of_workers").notNull(),
+  designation: text("designation"),
+  contactNo: text("contact_no"),
+  nationality: text("nationality"),
+  wpNo: text("wp_no"),
+  nricFinNo: text("nric_fin_no"),
+  dateOfExpiry: timestamp("date_of_expiry"),
+  dateOfBirth: timestamp("date_of_birth"),
   isActive: boolean("is_active").default(true),
 });
 
@@ -54,4 +58,8 @@ export type Certification = typeof certifications.$inferSelect;
 
 export interface WorkerWithCertifications extends Worker {
   certifications: (Certification & { course: Course })[];
+}
+
+export interface WorkerWithCourses extends Worker {
+  courses: Course[];
 }

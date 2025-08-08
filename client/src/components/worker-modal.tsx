@@ -38,15 +38,15 @@ const WorkerModal = ({ worker, isOpen, onClose }: WorkerModalProps) => {
           <div className="flex items-center space-x-4">
             <div className="w-16 h-16 bg-gray-300 rounded-full flex items-center justify-center">
               <span className="text-xl font-bold text-gray-700">
-                {getInitials(worker.name)}
+                {getInitials(worker.nameOfWorkers)}
               </span>
             </div>
             <div>
               <DialogTitle className="text-2xl font-bold text-gray-900">
-                {worker.name}
+                {worker.nameOfWorkers}
               </DialogTitle>
               <p className="text-gray-600">
-                {worker.position} • ID: {worker.employeeId}
+                {worker.designation} • ID: {worker.workersId}
               </p>
             </div>
           </div>
@@ -63,21 +63,31 @@ const WorkerModal = ({ worker, isOpen, onClose }: WorkerModalProps) => {
                   <h3 className="font-semibold text-gray-900 mb-4">Personal Information</h3>
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <label className="text-gray-500">Email</label>
-                      <p className="font-medium">{worker.email || 'Not provided'}</p>
+                      <label className="text-gray-500">Contact No.</label>
+                      <p className="font-medium">{worker.contactNo || 'Not provided'}</p>
                     </div>
                     <div>
-                      <label className="text-gray-500">Phone</label>
-                      <p className="font-medium">{worker.phone || 'Not provided'}</p>
+                      <label className="text-gray-500">Nationality</label>
+                      <p className="font-medium">{worker.nationality || 'Not provided'}</p>
                     </div>
                     <div>
-                      <label className="text-gray-500">Department</label>
-                      <p className="font-medium">{worker.department || 'Not specified'}</p>
+                      <label className="text-gray-500">WP No.</label>
+                      <p className="font-medium">{worker.wpNo || 'Not specified'}</p>
                     </div>
                     <div>
-                      <label className="text-gray-500">Start Date</label>
+                      <label className="text-gray-500">NRIC/Fin No.</label>
+                      <p className="font-medium">{worker.nricFinNo || 'Not specified'}</p>
+                    </div>
+                    <div>
+                      <label className="text-gray-500">Date of Birth</label>
                       <p className="font-medium">
-                        {worker.startDate ? new Date(worker.startDate).toLocaleDateString() : 'Not specified'}
+                        {worker.dateOfBirth ? new Date(worker.dateOfBirth).toLocaleDateString() : 'Not specified'}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-gray-500">Date of Expiry</label>
+                      <p className="font-medium">
+                        {worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toLocaleDateString() : 'Not specified'}
                       </p>
                     </div>
                   </div>
