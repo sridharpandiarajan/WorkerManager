@@ -36,11 +36,12 @@ const Courses = () => {
   };
 
   const handlePrintWorkers = (course: Course) => {
+    const courseWorkers = getWorkersForCourse(course.id);
     const printWindow = window.open('', '_blank');
     const printContent = `
       <html>
         <head>
-          <title>All Workers - ${course.name} Course</title>
+          <title>Workers with ${course.name} Certification</title>
           <style>
             body { font-family: Arial, sans-serif; margin: 20px; }
             h1 { color: #333; margin-bottom: 20px; }
@@ -52,10 +53,9 @@ const Courses = () => {
           </style>
         </head>
         <body>
-          <h1>All Workers - ${course.name} Course</h1>
+          <h1>Workers with ${course.name} Certification</h1>
           <div class="print-date">Generated on: ${new Date().toLocaleDateString('en-GB')} ${new Date().toLocaleTimeString()}</div>
-          <div>Total Workers: ${workers.length}</div>
-          <div>Workers with Certification: ${workers.filter(w => w.certifications.some(c => c.courseId === course.id)).length}</div>
+          <div>Total Certified Workers: ${courseWorkers.length}</div>
           <table>
             <thead>
               <tr>
@@ -63,27 +63,26 @@ const Courses = () => {
                 <th>Name</th>
                 <th>Designation</th>
                 <th>Nationality</th>
-                <th>Certificate Status</th>
                 <th>Certificate No.</th>
                 <th>Expiry Date</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
-              ${workers.map((worker) => {
+              ${courseWorkers.map((worker) => {
                 const certification = worker.certifications.find(cert => cert.courseId === course.id);
-                const hasCertification = !!certification;
                 return `
                   <tr>
                     <td>${worker.workersId}</td>
                     <td>${worker.nameOfWorkers}</td>
                     <td>${worker.designation || 'Not specified'}</td>
                     <td>${worker.nationality || 'Not specified'}</td>
-                    <td>${hasCertification ? 'Certified' : 'Not Certified'}</td>
                     <td>${certification?.certificateNumber || 'N/A'}</td>
                     <td>${certification?.expiryDate 
                       ? new Date(certification.expiryDate).toLocaleDateString('en-GB') 
-                      : hasCertification ? 'No expiry' : 'N/A'
+                      : 'No expiry'
                     }</td>
+                    <td>${certification?.status || 'Unknown'}</td>
                   </tr>
                 `;
               }).join('')}
@@ -202,7 +201,7 @@ const Courses = () => {
           <DialogContent className="max-w-4xl">
             <DialogHeader>
               <div className="flex items-center justify-between">
-                <DialogTitle>All Workers - {selectedCourse.name} Course</DialogTitle>
+                <DialogTitle>Workers with {selectedCourse.name} Certification</DialogTitle>
                 <Button
                   variant="outline"
                   size="sm"
@@ -214,53 +213,54 @@ const Courses = () => {
                 </Button>
               </div>
             </DialogHeader>
-            <div className="mt-4">
-              {workers.length > 0 ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Worker ID</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Designation</TableHead>
-                      <TableHead>Nationality</TableHead>
-                      <TableHead>Certificate Status</TableHead>
-                      <TableHead>Certificate No.</TableHead>
-                      <TableHead>Expiry Date</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {workers.map((worker) => {
-                      const certification = worker.certifications.find(cert => cert.courseId === selectedCourse.id);
-                      const hasCertification = !!certification;
-                      
-                      return (
-                        <TableRow key={worker.id}>
-                          <TableCell>{worker.workersId}</TableCell>
-                          <TableCell>{worker.nameOfWorkers}</TableCell>
-                          <TableCell>{worker.designation || 'Not specified'}</TableCell>
-                          <TableCell>{worker.nationality || 'Not specified'}</TableCell>
-                          <TableCell>
-                            <Badge variant={hasCertification ? 'default' : 'outline'}>
-                              {hasCertification ? 'Certified' : 'Not Certified'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>{certification?.certificateNumber || 'N/A'}</TableCell>
-                          <TableCell>
-                            {certification?.expiryDate 
-                              ? new Date(certification.expiryDate).toLocaleDateString('en-GB') 
-                              : hasCertification ? 'No expiry' : 'N/A'
-                            }
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              ) : (
-                <div className="text-center py-8">
-                  <p className="text-gray-500">No workers found.</p>
-                </div>
-              )}
+            <div className="mt-4 max-h-96 overflow-y-auto">
+              {(() => {
+                const courseWorkers = getWorkersForCourse(selectedCourse.id);
+                return courseWorkers.length > 0 ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Worker ID</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Designation</TableHead>
+                        <TableHead>Nationality</TableHead>
+                        <TableHead>Certificate No.</TableHead>
+                        <TableHead>Expiry Date</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {courseWorkers.map((worker) => {
+                        const certification = worker.certifications.find(cert => cert.courseId === selectedCourse.id);
+                        return (
+                          <TableRow key={worker.id}>
+                            <TableCell>{worker.workersId}</TableCell>
+                            <TableCell>{worker.nameOfWorkers}</TableCell>
+                            <TableCell>{worker.designation || 'Not specified'}</TableCell>
+                            <TableCell>{worker.nationality || 'Not specified'}</TableCell>
+                            <TableCell>{certification?.certificateNumber || 'N/A'}</TableCell>
+                            <TableCell>
+                              {certification?.expiryDate 
+                                ? new Date(certification.expiryDate).toLocaleDateString('en-GB') 
+                                : 'No expiry'
+                              }
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={certification?.status === 'active' ? 'default' : 'secondary'}>
+                                {certification?.status || 'Unknown'}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-gray-500">No workers have this certification yet.</p>
+                  </div>
+                );
+              })()}
             </div>
           </DialogContent>
         </Dialog>
