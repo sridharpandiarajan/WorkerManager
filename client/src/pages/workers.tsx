@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,15 +12,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus, Filter, Download, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Search, Plus, Filter, Download, ArrowUpDown, ArrowUp, ArrowDown, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { WorkerWithCertifications } from "@shared/schema";
 import WorkerModal from "@/components/worker-modal";
 import WorkerForm from "@/components/worker-form";
 import { useLocation } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
 
 const Workers = () => {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorker, setSelectedWorker] = useState<WorkerWithCertifications | null>(null);
   const [showWorkerForm, setShowWorkerForm] = useState(false);
@@ -41,6 +43,33 @@ const Workers = () => {
   const { data: workers = [], isLoading } = useQuery<WorkerWithCertifications[]>({
     queryKey: ['/api/workers'],
   });
+
+  const deleteWorkerMutation = useMutation({
+    mutationFn: (workerId: string) => apiRequest(`/api/workers/${workerId}`, {
+      method: 'DELETE',
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/workers'] });
+      toast({
+        title: "Success",
+        description: "Worker deleted successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete worker",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteWorker = (worker: WorkerWithCertifications, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (confirm(`Are you sure you want to delete ${worker.nameOfWorkers}? This action cannot be undone.`)) {
+      deleteWorkerMutation.mutate(worker.id);
+    }
+  };
 
   const handleSort = (field: 'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId') => {
     if (sortField === field) {
@@ -240,16 +269,27 @@ const Workers = () => {
                         <span className="font-medium">{worker.certifications.length}</span>
                       </TableCell>
                       <TableCell>
-                        <Button 
-                          variant="ghost" 
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedWorker(worker);
-                          }}
-                        >
-                          View
-                        </Button>
+                        <div className="flex items-center space-x-2">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedWorker(worker);
+                            }}
+                          >
+                            View
+                          </Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={(e) => handleDeleteWorker(worker, e)}
+                            disabled={deleteWorkerMutation.isPending}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

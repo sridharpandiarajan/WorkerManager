@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,10 +11,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus, AlertTriangle, Printer, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { Search, Plus, AlertTriangle, Printer, ArrowUpDown, ArrowUp, ArrowDown, Trash2 } from "lucide-react";
 import { useState, useMemo } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 const Certifications = () => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
   const [sortField, setSortField] = useState<'name' | 'certificateNumber' | 'workerId' | 'issuedDate' | 'expiryDate' | 'status' | null>(null);
@@ -31,6 +35,35 @@ const Certifications = () => {
   const { data: workers = [] } = useQuery<any[]>({
     queryKey: ['/api/workers'],
   });
+
+  const deleteCertificationMutation = useMutation({
+    mutationFn: (certificationId: string) => apiRequest(`/api/certifications/${certificationId}`, {
+      method: 'DELETE',
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/certifications'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/certifications/expiring/60'] });
+      toast({
+        title: "Success",
+        description: "Certification deleted successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete certification",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteCertification = (certification: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const workerName = getWorkerName(certification.workerId);
+    if (confirm(`Are you sure you want to delete the certification "${certification.name}" for ${workerName}? This action cannot be undone.`)) {
+      deleteCertificationMutation.mutate(certification.id);
+    }
+  };
 
   const getWorkerName = (workerId: string) => {
     const worker = workers.find(w => w.id === workerId);
@@ -391,9 +424,20 @@ const Certifications = () => {
                       {getStatusBadge(cert.status)}
                     </TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="sm">
-                        Edit
-                      </Button>
+                      <div className="flex items-center space-x-2">
+                        <Button variant="ghost" size="sm">
+                          Edit
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={(e) => handleDeleteCertification(cert, e)}
+                          disabled={deleteCertificationMutation.isPending}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

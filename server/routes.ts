@@ -245,6 +245,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/certifications/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteCertification(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ message: "Certification not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete certification" });
+    }
+  });
+
   // Excel import route
   app.post("/api/import/excel", upload.single('file'), async (req, res) => {
     try {
