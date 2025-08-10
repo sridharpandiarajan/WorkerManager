@@ -1,0 +1,40 @@
+# Railway ignore file - exclude these from deployment
+
+# Development files
+.replit
+replit.md
+*.md
+.env.example
+
+# Build artifacts that will be regenerated
+node_modules/
+dist/
+build/
+
+# Development and debug files
+.vscode/
+.idea/
+*.log
+.DS_Store
+
+# Test files
+test/
+tests/
+__tests__/
+*.test.js
+*.spec.js
+
+# Documentation assets
+attached_assets/
+tmp/
+
+# Deployment packages (old versions)
+deployment-package/
+deployment-package-final/
+deployment-package-production/
+deployment-package-v2/
+deployment-package-v3/
+*.zip
+
+# Migration tools
+migrations/
