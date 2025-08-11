@@ -48,6 +48,9 @@ const Workers = () => {
     mutationFn: (workerId: string) => apiRequest('DELETE', `/api/workers/${workerId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/workers'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/certifications'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/certifications/expiring/30'] });
       toast({
         title: "Success",
         description: "Worker deleted successfully",

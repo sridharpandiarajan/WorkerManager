@@ -41,6 +41,9 @@ const Certifications = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/certifications'] });
       queryClient.invalidateQueries({ queryKey: ['/api/certifications/expiring/60'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/certifications/expiring/30'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/workers'] });
       toast({
         title: "Success",
         description: "Certification deleted successfully",
