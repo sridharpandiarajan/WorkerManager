@@ -37,9 +37,7 @@ const Certifications = () => {
   });
 
   const deleteCertificationMutation = useMutation({
-    mutationFn: (certificationId: string) => apiRequest(`/api/certifications/${certificationId}`, {
-      method: 'DELETE',
-    }),
+    mutationFn: (certificationId: string) => apiRequest('DELETE', `/api/certifications/${certificationId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/certifications'] });
       queryClient.invalidateQueries({ queryKey: ['/api/certifications/expiring/60'] });

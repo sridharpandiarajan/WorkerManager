@@ -45,9 +45,7 @@ const Workers = () => {
   });
 
   const deleteWorkerMutation = useMutation({
-    mutationFn: (workerId: string) => apiRequest(`/api/workers/${workerId}`, {
-      method: 'DELETE',
-    }),
+    mutationFn: (workerId: string) => apiRequest('DELETE', `/api/workers/${workerId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/workers'] });
       toast({
