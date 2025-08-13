@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertWorkerSchema, insertCourseSchema, insertCertificationSchema } from "@shared/schema";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import multer from "multer";
 import * as XLSX from "xlsx";
 
@@ -693,6 +694,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Export error:', error);
       res.status(500).json({ message: "Failed to export workers data" });
+    }
+  });
+
+  // Worker photo upload route
+  app.post("/api/workers/photo/upload", async (req, res) => {
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const uploadURL = await objectStorageService.getWorkerPhotoUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error('Photo upload URL generation error:', error);
+      res.status(500).json({ message: "Failed to generate photo upload URL" });
+    }
+  });
+
+  // Worker photo serving route
+  app.get("/worker-photos/:photoPath(*)", async (req, res) => {
+    const photoPath = `/worker-photos/${req.params.photoPath}`;
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const file = await objectStorageService.getWorkerPhotoFile(photoPath);
+      objectStorageService.downloadObject(file, res);
+    } catch (error) {
+      console.error("Error serving worker photo:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
     }
   });
 

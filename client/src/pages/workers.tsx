@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   Table,
   TableBody,
@@ -12,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus, Filter, Download, ArrowUpDown, ArrowUp, ArrowDown, Trash2 } from "lucide-react";
+import { Search, Plus, Filter, Download, ArrowUpDown, ArrowUp, ArrowDown, Trash2, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { WorkerWithCertifications } from "@shared/schema";
 import WorkerModal from "@/components/worker-modal";
@@ -240,11 +241,15 @@ const Workers = () => {
                     >
                       <TableCell>
                         <div className="flex items-center space-x-3">
-                          <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-                            <span className="text-xs font-medium text-gray-700">
-                              {worker.nameOfWorkers.split(' ').map(n => n[0]).join('').substring(0, 2)}
-                            </span>
-                          </div>
+                          <Avatar className="w-10 h-10">
+                            <AvatarImage 
+                              src={worker.photoPath || undefined} 
+                              alt={worker.nameOfWorkers} 
+                            />
+                            <AvatarFallback className="bg-gray-300">
+                              <User className="w-4 h-4" />
+                            </AvatarFallback>
+                          </Avatar>
                           <div>
                             <p className="font-medium text-gray-900">{worker.nameOfWorkers}</p>
                             <p className="text-sm text-gray-500">ID: {worker.workersId}</p>

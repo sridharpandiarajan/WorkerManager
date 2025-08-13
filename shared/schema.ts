@@ -16,6 +16,7 @@ export const workers = pgTable("workers", {
   nricFinNo: text("nric_fin_no"),
   dateOfExpiry: timestamp("date_of_expiry"),
   dateOfBirth: timestamp("date_of_birth"),
+  photoPath: text("photo_path"), // Path to worker's photo in object storage
   isActive: boolean("is_active").default(true),
 });
 
@@ -43,6 +44,7 @@ export const insertWorkerSchema = createInsertSchema(workers).omit({
 }).extend({
   dateOfExpiry: z.string().optional().nullable(),
   dateOfBirth: z.string().optional().nullable(),
+  photoPath: z.string().optional().nullable(),
 });
 
 export const insertCourseSchema = createInsertSchema(courses).omit({

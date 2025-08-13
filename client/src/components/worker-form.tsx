@@ -4,11 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { Users } from "lucide-react";
+import { Users, Camera, Upload } from "lucide-react";
 import type { Course } from "@shared/schema";
+import { ObjectUploader } from "./ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 interface WorkerFormProps {
   isOpen: boolean;
@@ -28,7 +31,9 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
     nricFinNo: "",
     dateOfExpiry: "",
     dateOfBirth: "",
+    photoPath: "",
   });
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [selectedCourses, setSelectedCourses] = useState<{
     courseId: string;
     certificateNumber: string;
@@ -121,10 +126,44 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
       nricFinNo: "",
       dateOfExpiry: "",
       dateOfBirth: "",
+      photoPath: "",
     });
     setSelectedCourses([]);
+    setPhotoPreview(null);
     setTempCourseData({ courseId: "", certificateNumber: "", expiryDate: "" });
     onClose();
+  };
+
+  const handleGetPhotoUploadParameters = async () => {
+    const response = await fetch('/api/workers/photo/upload', {
+      method: 'POST',
+    });
+    const data = await response.json();
+    return {
+      method: 'PUT' as const,
+      url: data.uploadURL,
+    };
+  };
+
+  const handlePhotoUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadedFile = result.successful[0];
+      const photoPath = uploadedFile.uploadURL;
+      
+      // Normalize the photo path for storage
+      const normalizedPath = photoPath.split('?')[0]; // Remove query parameters
+      const pathParts = normalizedPath.split('/');
+      const objectId = pathParts[pathParts.length - 1];
+      const workerPhotoPath = `/worker-photos/${objectId}`;
+      
+      setFormData(prev => ({ ...prev, photoPath: workerPhotoPath }));
+      setPhotoPreview(workerPhotoPath);
+      
+      toast({
+        title: "Success",
+        description: "Photo uploaded successfully",
+      });
+    }
   };
 
   const [tempCourseData, setTempCourseData] = useState({
@@ -156,8 +195,34 @@ const WorkerForm = ({ isOpen, onClose }: WorkerFormProps) => {
 
         <div className="p-6 space-y-6">
           {/* Manual Entry Form */}
-          (
-            <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Photo Upload Section */}
+            <div className="flex flex-col items-center space-y-4 p-4 border border-dashed border-gray-300 rounded-lg">
+              <div className="flex items-center space-x-4">
+                <Avatar className="w-24 h-24">
+                  <AvatarImage 
+                    src={photoPreview || formData.photoPath || undefined} 
+                    alt="Worker photo" 
+                  />
+                  <AvatarFallback className="text-2xl">
+                    <Camera className="w-8 h-8" />
+                  </AvatarFallback>
+                </Avatar>
+                <ObjectUploader
+                  onGetUploadParameters={handleGetPhotoUploadParameters}
+                  onComplete={handlePhotoUploadComplete}
+                  maxNumberOfFiles={1}
+                  maxFileSize={5242880} // 5MB
+                  allowedFileTypes={['image/*']}
+                  data-testid="button-upload-photo"
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  Upload Photo
+                </ObjectUploader>
+              </div>
+              <p className="text-sm text-gray-500">Upload worker photo (JPG, PNG, max 5MB)</p>
+            </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <Label htmlFor="entity">Entity</Label>

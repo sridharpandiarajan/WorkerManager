@@ -1,6 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
@@ -300,11 +301,15 @@ const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification
         {/* Modal Header */}
         <DialogHeader className="p-6 border-b border-gray-200">
           <div className="flex items-center space-x-4">
-            <div className="w-16 h-16 bg-gray-300 rounded-full flex items-center justify-center">
-              <span className="text-xl font-bold text-gray-700">
-                {getInitials(worker.nameOfWorkers)}
-              </span>
-            </div>
+            <Avatar className="w-16 h-16">
+              <AvatarImage 
+                src={worker.photoPath || undefined} 
+                alt={worker.nameOfWorkers} 
+              />
+              <AvatarFallback className="bg-gray-300 text-xl font-bold text-gray-700">
+                <User className="w-6 h-6" />
+              </AvatarFallback>
+            </Avatar>
             <div>
               <DialogTitle className="text-2xl font-bold text-gray-900">
                 {worker.nameOfWorkers}
