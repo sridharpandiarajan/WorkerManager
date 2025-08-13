@@ -246,6 +246,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch("/api/certifications/:id", async (req, res) => {
+    try {
+      const validatedData = insertCertificationSchema.partial().parse(req.body);
+      const updated = await storage.updateCertification(req.params.id, validatedData);
+      if (!updated) {
+        return res.status(404).json({ message: "Certification not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid certification data" });
+    }
+  });
+
   app.delete("/api/certifications/:id", async (req, res) => {
     try {
       const deleted = await storage.deleteCertification(req.params.id);

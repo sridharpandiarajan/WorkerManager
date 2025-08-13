@@ -3,6 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { 
   Table,
   TableBody,
@@ -11,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, Plus, AlertTriangle, Printer, ArrowUpDown, ArrowUp, ArrowDown, Trash2 } from "lucide-react";
+import { Search, Plus, AlertTriangle, Printer, ArrowUpDown, ArrowUp, ArrowDown, Trash2, Edit } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -23,6 +26,8 @@ const Certifications = () => {
   const [selectedFilter, setSelectedFilter] = useState<string | null>(null);
   const [sortField, setSortField] = useState<'name' | 'certificateNumber' | 'workerId' | 'issuedDate' | 'expiryDate' | 'status' | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [editingCertification, setEditingCertification] = useState<any | null>(null);
+  const [showEditForm, setShowEditForm] = useState(false);
 
   const { data: certifications = [], isLoading } = useQuery<any[]>({
     queryKey: ['/api/certifications'],
@@ -34,6 +39,10 @@ const Certifications = () => {
 
   const { data: workers = [] } = useQuery<any[]>({
     queryKey: ['/api/workers'],
+  });
+
+  const { data: courses = [] } = useQuery<any[]>({
+    queryKey: ['/api/courses'],
   });
 
   const deleteCertificationMutation = useMutation({
@@ -57,6 +66,69 @@ const Certifications = () => {
       });
     },
   });
+
+  const updateCertificationMutation = useMutation({
+    mutationFn: async (data: { id: string; updateData: any }) => {
+      const response = await fetch(`/api/certifications/${data.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data.updateData),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update certification');
+      }
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/certifications'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/certifications/expiring/60'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/certifications/expiring/30'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/workers'] });
+      setShowEditForm(false);
+      setEditingCertification(null);
+      toast({
+        title: "Success",
+        description: "Certification updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update certification",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleEditCertification = (certification: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingCertification({
+      ...certification,
+      issuedDate: certification.issuedDate ? new Date(certification.issuedDate).toISOString().split('T')[0] : '',
+      expiryDate: certification.expiryDate ? new Date(certification.expiryDate).toISOString().split('T')[0] : '',
+    });
+    setShowEditForm(true);
+  };
+
+  const handleUpdateCertification = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCertification) return;
+
+    const updateData = {
+      ...editingCertification,
+      issuedDate: editingCertification.issuedDate || null,
+      expiryDate: editingCertification.expiryDate || null,
+    };
+
+    updateCertificationMutation.mutate({
+      id: editingCertification.id,
+      updateData,
+    });
+  };
 
   const handleDeleteCertification = (certification: any, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -426,7 +498,13 @@ const Certifications = () => {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-2">
-                        <Button variant="ghost" size="sm">
+                        <Button 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={(e) => handleEditCertification(cert, e)}
+                          data-testid="button-edit-certification"
+                        >
+                          <Edit className="h-4 w-4 mr-1" />
                           Edit
                         </Button>
                         <Button 
@@ -467,6 +545,131 @@ const Certifications = () => {
           </CardContent>
         </Card>
       </main>
+
+      {/* Edit Certification Modal */}
+      <Dialog open={showEditForm} onOpenChange={setShowEditForm}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Certification</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleUpdateCertification} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="editName">Certification Name *</Label>
+                <Input
+                  id="editName"
+                  value={editingCertification?.name || ''}
+                  onChange={(e) => setEditingCertification((prev: any) => ({ ...prev, name: e.target.value }))}
+                  required
+                  data-testid="input-certification-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="editCertificateNumber">Certificate Number</Label>
+                <Input
+                  id="editCertificateNumber"
+                  value={editingCertification?.certificateNumber || ''}
+                  onChange={(e) => setEditingCertification((prev: any) => ({ ...prev, certificateNumber: e.target.value }))}
+                  data-testid="input-certificate-number"
+                />
+              </div>
+              <div>
+                <Label htmlFor="editWorker">Worker *</Label>
+                <Select
+                  value={editingCertification?.workerId || ''}
+                  onValueChange={(value) => setEditingCertification((prev: any) => ({ ...prev, workerId: value }))}
+                  required
+                >
+                  <SelectTrigger data-testid="select-worker">
+                    <SelectValue placeholder="Select worker" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {workers.map((worker: any) => (
+                      <SelectItem key={worker.id} value={worker.id}>
+                        {worker.nameOfWorkers} (ID: {worker.workersId})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="editCourse">Course</Label>
+                <Select
+                  value={editingCertification?.courseId || ''}
+                  onValueChange={(value) => setEditingCertification((prev: any) => ({ ...prev, courseId: value }))}
+                >
+                  <SelectTrigger data-testid="select-course">
+                    <SelectValue placeholder="Select course" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {courses.map((course: any) => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="editIssuedDate">Issued Date</Label>
+                <Input
+                  id="editIssuedDate"
+                  type="date"
+                  value={editingCertification?.issuedDate || ''}
+                  onChange={(e) => setEditingCertification((prev: any) => ({ ...prev, issuedDate: e.target.value }))}
+                  data-testid="input-issued-date"
+                />
+              </div>
+              <div>
+                <Label htmlFor="editExpiryDate">Expiry Date</Label>
+                <Input
+                  id="editExpiryDate"
+                  type="date"
+                  value={editingCertification?.expiryDate || ''}
+                  onChange={(e) => setEditingCertification((prev: any) => ({ ...prev, expiryDate: e.target.value }))}
+                  data-testid="input-expiry-date"
+                />
+              </div>
+              <div>
+                <Label htmlFor="editStatus">Status</Label>
+                <Select
+                  value={editingCertification?.status || 'active'}
+                  onValueChange={(value) => setEditingCertification((prev: any) => ({ ...prev, status: value }))}
+                >
+                  <SelectTrigger data-testid="select-status">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="expired">Expired</SelectItem>
+                    <SelectItem value="expiring_soon">Expiring Soon</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="flex justify-end space-x-2 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setShowEditForm(false);
+                  setEditingCertification(null);
+                }}
+                data-testid="button-cancel-edit"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={updateCertificationMutation.isPending}
+                data-testid="button-save-certification"
+              >
+                {updateCertificationMutation.isPending ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
