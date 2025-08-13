@@ -7,12 +7,14 @@ import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Edit, Plus, FileText, User } from "lucide-react";
+import { Edit, Plus, FileText, User, Camera, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import type { WorkerWithCertifications, Course } from "@shared/schema";
+import { ObjectUploader } from "./ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 interface WorkerModalProps {
   worker: WorkerWithCertifications;
@@ -35,8 +37,10 @@ const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification
     wpNo: worker.wpNo || '',
     nricFinNo: worker.nricFinNo || '',
     dateOfExpiry: worker.dateOfExpiry ? new Date(worker.dateOfExpiry).toISOString().split('T')[0] : '',
-    dateOfBirth: worker.dateOfBirth ? new Date(worker.dateOfBirth).toISOString().split('T')[0] : ''
+    dateOfBirth: worker.dateOfBirth ? new Date(worker.dateOfBirth).toISOString().split('T')[0] : '',
+    photoPath: (worker as any).photoPath || ''
   });
+  const [editPhotoPreview, setEditPhotoPreview] = useState<string | null>((worker as any).photoPath || null);
   const [certFormData, setCertFormData] = useState({
     courseId: '',
     certificateNumber: '',
@@ -138,6 +142,38 @@ const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification
     setShowEditForm(true);
   };
 
+  const handleGetEditPhotoUploadParameters = async () => {
+    const response = await fetch('/api/workers/photo/upload', {
+      method: 'POST',
+    });
+    const data = await response.json();
+    return {
+      method: 'PUT' as const,
+      url: data.uploadURL,
+    };
+  };
+
+  const handleEditPhotoUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+    if (result.successful && result.successful.length > 0) {
+      const uploadedFile = result.successful[0];
+      const photoPath = uploadedFile.uploadURL;
+      
+      // Normalize the photo path for storage
+      const normalizedPath = photoPath.split('?')[0]; // Remove query parameters
+      const pathParts = normalizedPath.split('/');
+      const objectId = pathParts[pathParts.length - 1];
+      const workerPhotoPath = `/worker-photos/${objectId}`;
+      
+      setEditFormData(prev => ({ ...prev, photoPath: workerPhotoPath }));
+      setEditPhotoPreview(workerPhotoPath);
+      
+      toast({
+        title: "Success",
+        description: "Photo updated successfully",
+      });
+    }
+  };
+
   const handleUpdateWorker = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -154,6 +190,7 @@ const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification
       ...editFormData,
       dateOfExpiry: editFormData.dateOfExpiry || null,
       dateOfBirth: editFormData.dateOfBirth || null,
+      photoPath: editFormData.photoPath || null,
     };
 
     updateWorkerMutation.mutate(updateData);
@@ -459,6 +496,33 @@ const WorkerModal = ({ worker, isOpen, onClose, onEditWorker, onAddCertification
             <DialogTitle>Edit Worker Details</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleUpdateWorker} className="space-y-4">
+            {/* Photo Upload Section */}
+            <div className="flex flex-col items-center space-y-4 p-4 border border-dashed border-gray-300 rounded-lg">
+              <div className="flex items-center space-x-4">
+                <Avatar className="w-20 h-20">
+                  <AvatarImage 
+                    src={editPhotoPreview || editFormData.photoPath || undefined} 
+                    alt="Worker photo" 
+                  />
+                  <AvatarFallback className="text-lg">
+                    <Camera className="w-6 h-6" />
+                  </AvatarFallback>
+                </Avatar>
+                <ObjectUploader
+                  onGetUploadParameters={handleGetEditPhotoUploadParameters}
+                  onComplete={handleEditPhotoUploadComplete}
+                  maxNumberOfFiles={1}
+                  maxFileSize={5242880} // 5MB
+                  allowedFileTypes={['image/*']}
+                  data-testid="button-edit-upload-photo"
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  Update Photo
+                </ObjectUploader>
+              </div>
+              <p className="text-sm text-gray-500">Upload new worker photo (JPG, PNG, max 5MB)</p>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="editName">Name *</Label>
