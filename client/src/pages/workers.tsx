@@ -27,7 +27,7 @@ const Workers = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedWorker, setSelectedWorker] = useState<WorkerWithCertifications | null>(null);
   const [showWorkerForm, setShowWorkerForm] = useState(false);
-  const [sortField, setSortField] = useState<'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId' | null>(null);
+  const [sortField, setSortField] = useState<'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId' | 'dateOfExpiry' | null>(null);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [location, setLocation] = useLocation();
 
@@ -73,7 +73,7 @@ const Workers = () => {
     }
   };
 
-  const handleSort = (field: 'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId') => {
+  const handleSort = (field: 'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId' | 'dateOfExpiry') => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
@@ -82,7 +82,7 @@ const Workers = () => {
     }
   };
 
-  const getSortIcon = (field: 'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId') => {
+  const getSortIcon = (field: 'nameOfWorkers' | 'designation' | 'nationality' | 'contactNo' | 'nricFinNo' | 'workersId' | 'dateOfExpiry') => {
     if (sortField !== field) {
       return <ArrowUpDown className="ml-1 h-4 w-4 text-gray-400" />;
     }
@@ -107,9 +107,15 @@ const Workers = () => {
         let aValue = a[sortField];
         let bValue = b[sortField];
         
-        // Handle different data types and null values
-        aValue = aValue?.toLowerCase() || '';
-        bValue = bValue?.toLowerCase() || '';
+        // Handle date fields specially
+        if (sortField === 'dateOfExpiry') {
+          aValue = aValue ? new Date(aValue).getTime() : 0;
+          bValue = bValue ? new Date(bValue).getTime() : 0;
+        } else {
+          // Handle different data types and null values
+          aValue = aValue?.toLowerCase() || '';
+          bValue = bValue?.toLowerCase() || '';
+        }
         
         if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
         if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
@@ -228,7 +234,15 @@ const Workers = () => {
                         {getSortIcon('nricFinNo')}
                       </div>
                     </TableHead>
-                    <TableHead>Certifications</TableHead>
+                    <TableHead 
+                      className="cursor-pointer hover:bg-gray-50 select-none"
+                      onClick={() => handleSort('dateOfExpiry')}
+                    >
+                      <div className="flex items-center">
+                        Expiry date of permit
+                        {getSortIcon('dateOfExpiry')}
+                      </div>
+                    </TableHead>
                     <TableHead>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -272,7 +286,33 @@ const Workers = () => {
                         <span className="text-gray-900 font-mono text-xs">{worker.nricFinNo || 'Not provided'}</span>
                       </TableCell>
                       <TableCell>
-                        <span className="font-medium">{worker.certifications.length}</span>
+                        {worker.dateOfExpiry ? (
+                          <div className="text-sm">
+                            <div className="text-gray-900">
+                              {new Date(worker.dateOfExpiry).toLocaleDateString('en-GB', {
+                                day: '2-digit',
+                                month: '2-digit',
+                                year: 'numeric'
+                              })}
+                            </div>
+                            <div className={`text-xs ${
+                              new Date(worker.dateOfExpiry) < new Date() 
+                                ? 'text-red-600' 
+                                : new Date(worker.dateOfExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+                                ? 'text-yellow-600'
+                                : 'text-green-600'
+                            }`}>
+                              {new Date(worker.dateOfExpiry) < new Date() 
+                                ? 'Expired' 
+                                : new Date(worker.dateOfExpiry) < new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+                                ? 'Expiring Soon'
+                                : 'Valid'
+                              }
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-gray-500 text-sm">Not set</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-2">
